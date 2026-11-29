@@ -2,13 +2,13 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { MODELS } from "@/config/models";
 import { ai } from "@/providers/ai/registry";
 import { publicUrl } from "@/providers/storage/paths";
-import { PHOTO_DESCRIPTIONS_SYSTEM, photoDescriptionsPrompt, photoDescriptionsSchema } from "@/prompts/agents/photo-descriptions";
+import { PHOTO_DESCRIPTIONS_SYSTEM, photoDescriptionsPrompt, photoDescriptionsSchema, photoLook } from "@/prompts/agents/photo-descriptions";
 import { optional } from "@/agents/run";
 import { businessBrief, type ResearchContext } from "@/agents/research/context";
 import type { AgentKit } from "@/agents/research/define";
 import { inGroups } from "@/agents/research/define";
 
-// One line about each of the client's photos (brand_assets.ai_description), so the Creative Director
+// One line about each of the client's photos (brand_assets.ai_description) and how it was shot (photo_analysis), so the Creative Director
 // can pick the right real photo for a scene. Only photos without one are sent, so a refresh pays for new photos only.
 
 const KINDS = ["product_photo", "person", "general", "team", "location", "work", "reference_image"];
@@ -76,7 +76,7 @@ export async function describePhotos({
             const asset = group[p.image - 1];
             if (!asset) continue;
             const tags = [...new Set([...(asset.tags ?? []), ...p.tags.map((t) => t.toLowerCase())])];
-            const { error: saveError } = await db().from("brand_assets").update({ ai_description: p.description, tags }).eq("id", asset.id);
+            const { error: saveError } = await db().from("brand_assets").update({ ai_description: p.description, tags, photo_analysis: photoLook(p) }).eq("id", asset.id);
             if (saveError) throw saveError;
             saved++;
           }

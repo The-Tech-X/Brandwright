@@ -18,6 +18,8 @@ import { inngest } from "@/jobs/client";
 import { assertVideoReady } from "@/providers/ffmpeg/client";
 import { assertItemCredits } from "@/core/credits/check";
 import { DIRECT_VIDEO, VIDEO_RESOLUTIONS } from "@/config/video-direct";
+import { adObjective } from "@/core/plans/ad-objective";
+import type { SubjectKind } from "@/core/brand/subjects";
 
 const schema = z.object({
   format: z.enum(FORMATS),
@@ -26,6 +28,8 @@ const schema = z.object({
   /** Not needed when copying a reference video */
   idea: z.string().trim().max(10000).default(""),
   offeringId: z.string().uuid().nullish(),
+  /** A brand subject the ad is about (the place, a collection, an experience, the story); with or without a product */
+  subjectId: z.string().uuid().nullish(),
   personaId: z.string().uuid().nullish(),
   /** When it should go out (ISO); default tomorrow at the same time */
   slotAt: z.string().datetime().nullish(),
@@ -46,17 +50,28 @@ const schema = z.object({
  * this ad, so it isn't limited to their onboarding picks), else their top pick. Auto-create (the
  * Planner) keeps to the onboarding picks.
  */
-async function styleFor(db: SupabaseClient, format: Format, asked: string | null | undefined): Promise<string | null> {
+async function styleFor(db: SupabaseClient, format: Format, asked: string | null | undefined, subjectKind: SubjectKind | null): Promise<string | null> {
   if (format === "text") return null;
   const rules = await loadContentRules(db);
   const talking = await hasTalkingFootage(db, rules.people);
-  const options = stylesFor(format, { image: rules.imageStyles, video: rules.videoStyles }, rules.people, talking);
+  // An ad about a brand subject may take the styles made for its kind (atmosphere for a place…)
+  const kinds = subjectKind ? [subjectKind] : [];
+  const options = stylesFor(format, { image: rules.imageStyles, video: rules.videoStyles }, rules.people, talking, kinds);
   // Videos: any video style; one that needs the client's talking footage becomes a voice-over explainer without it (videoPlan)
   if (format === "video") return asked && isVideoStyle(asked) ? asked : (options[0] ?? null);
   // Images: any style the format can take (none with people when the client wants none)
-  const possible = stylesFor(format, { image: [], video: [] }, rules.people, talking) as string[];
+  const possible = stylesFor(format, { image: [], video: [] }, rules.people, talking, kinds) as string[];
   if (asked && possible.includes(asked)) return asked;
   return options[0] ?? null;
+}
+
+/** The ad's brand subject: only one of this business's active subjects (RLS limits the read to the business). */
+async function assertSubject(db: SupabaseClient, id: string): Promise<{ name: string; kind: SubjectKind }> {
+  const { data, error } = await db.from("brand_subjects").select("name, kind, active").eq("id", id).maybeSingle();
+  if (error) throw error;
+  if (!data) throw new AppError("That brand subject couldn't be found. Pick another, or none.", "INVALID_INPUT", false);
+  if (!data.active) throw new AppError(`"${data.name}" isn't confirmed or is archived. Confirm it in Brand → Brand subjects, or pick another.`, "INVALID_INPUT", false);
+  return { name: data.name, kind: data.kind as SubjectKind };
 }
 
 /**
@@ -91,8 +106,10 @@ export const POST = apiHandler(async (req: NextRequest) => {
   const copying = !!(input.referenceVideoKey || input.referenceUrl);
   if (!copying && input.idea.length < 3) throw new AppError("Say what the ad is about.", "INVALID_INPUT", false);
   if (copying && !input.offeringId) throw new AppError("Pick the product for this video.", "INVALID_INPUT", false);
+  if (copying && input.subjectId) throw new AppError("A copied video is about a product; leave the brand subject empty.", "INVALID_INPUT", false);
+  const subject = input.subjectId ? await assertSubject(db, input.subjectId) : null;
   // A copied video follows the reference, not a content style
-  const style = copying ? null : await styleFor(db, input.format, input.style);
+  const style = copying ? null : await styleFor(db, input.format, input.style, subject?.kind ?? null);
   await assertStyleHasFacts(db, style, input.offeringId ?? null);
   // Only a video has a resolution; the default is stored as null, like every planned video
   const videoResolution = input.format === "video" && input.videoResolution && input.videoResolution !== DIRECT_VIDEO.resolution ? input.videoResolution : null;
@@ -143,6 +160,7 @@ export const POST = apiHandler(async (req: NextRequest) => {
   if (slotAt.getTime() < Date.now()) throw new AppError("Pick a time in the future.", "INVALID_INPUT", false);
   const plan = await planForWeek(db, weekStartOf(zonedParts(slotAt, safeZone(clock.timezone)).day));
 
+  const goal = adObjective(input.offeringId ?? null, subject);
   const { data: item, error } = await db
     .from("plan_items")
     .insert({
@@ -152,6 +170,7 @@ export const POST = apiHandler(async (req: NextRequest) => {
       format: input.format,
       style,
       offering_id: input.offeringId ?? null,
+      subject_id: input.subjectId ?? null,
       persona_id: copying ? null : (input.personaId ?? null),
       // A copy keeps the owner's changes with it; the video writer makes them over the reference
       angle: copying
@@ -159,8 +178,8 @@ export const POST = apiHandler(async (req: NextRequest) => {
         : input.idea,
       // What the ad should achieve. The Creative Director and QA read it, so it must never read like a
       // product fact ("Made on request" was printed on ads and judged as a promise)
-      objective: input.offeringId ? "Sell this product" : "Make people want to discover the brand",
-      funnel_stage: input.offeringId ? "bofu" : "tofu",
+      objective: goal.objective,
+      funnel_stage: goal.funnel,
       rationale: "You asked for this ad.",
       status: "planned",
       ...(referenceVideoId ? { reference_video_id: referenceVideoId } : {}),

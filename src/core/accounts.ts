@@ -3,6 +3,7 @@ import { createClient as createSupabase } from "@supabase/supabase-js";
 import { AppError } from "@/core/errors";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { removeFiles } from "@/providers/storage/remove-files";
+import { assetFileKeys } from "@/core/brand/footage";
 
 // One login, several businesses (business_members): the account menu's list, "Add account" (a new
 // business, or an existing one linked by signing in once with its own login) and removing one. The list lives on
@@ -122,7 +123,7 @@ export async function removeAccount(db: SupabaseClient, businessId: string): Pro
 
   // Its files first (the database rows say where they are), then the business and, with it, every row it owns
   const [assets, kit, media, files] = await Promise.all([
-    admin.from("brand_assets").select("storage_key").eq("business_id", businessId),
+    admin.from("brand_assets").select("storage_key, analysis").eq("business_id", businessId),
     admin.from("brand_kit").select("logo_variants").eq("business_id", businessId).maybeSingle(),
     admin.from("media").select("storage_key").eq("business_id", businessId),
     admin.from("media_files").select("storage_key").eq("business_id", businessId),
@@ -131,7 +132,7 @@ export async function removeAccount(db: SupabaseClient, businessId: string): Pro
   await removeFiles(businessId, [
     profile.logo_key,
     ...Object.values(variants),
-    ...(assets.data ?? []).map((a) => a.storage_key),
+    ...(assets.data ?? []).flatMap(assetFileKeys),
     ...(media.data ?? []).map((m) => m.storage_key),
     ...(files.data ?? []).map((f) => f.storage_key),
   ]);

@@ -23,10 +23,15 @@ import { SCENE_LAYOUT_SYSTEM, sceneLayoutPrompt, sceneLayoutSchema } from "@/pro
 import { copyToStorage } from "@/agents/producer/media";
 import { mediaKey, publicUrl, ratioName, workKey } from "@/providers/storage/paths";
 import { NonRetriableError } from "inngest";
+import { assertBudget } from "@/agents/budget";
+import { markDelivered, wasDelivered } from "@/agents/weekly/task";
+import { PRICING } from "@/config/pricing";
 
 const MAX_IMAGE_POLLS = 12; // ~4.5 min
 const MAX_VIDEO_POLLS = 25; // ~12.5 min
 const MAX_RENDER_POLLS = 30; // ~10 min
+/** The most one video here can cost: up to 60 seconds of clips and 12 stills, each possibly made twice, and the text calls */
+const MEDIA_VIDEO_ESTIMATE_USD = (PRICING.kie.videoPerSecond * 60 + PRICING.kie.imagePerTask * 12) * 2 + 0.2;
 
 const CLIP_STYLE =
   "Cinematic quality, natural color grade, shallow depth of field, smooth slow camera movement only, no cuts within clip, photorealistic, preserve the exact scene composition from the image. The subject does not talk or speak — no lip movement, mouth stays naturally closed or neutral throughout; narration is a separate voiceover added afterward, not something happening on screen.";
@@ -60,21 +65,26 @@ export const generateVideo = inngest.createFunction(
     onFailure: async ({ event }) => {
       const { businessId } = event.data.event.data;
       const db = businessDb(businessId);
-      const msg = failureMessage(event.data.error);
-      // Nothing was made: its credits go back
-      if (event.data.event.data.creditKey) await refundCredits(businessId, event.data.event.data.creditKey);
+      // The clips were made before the failure: the credits are used. Otherwise they go back.
+      const delivered = await wasDelivered(db, event.data.run_id).catch(() => false);
+      const msg = delivered ? `${failureMessage(event.data.error).replace(/\.?$/, ".")} The clips were made before this failed, so its credits were used.` : failureMessage(event.data.error);
+      if (!delivered && event.data.event.data.creditKey) await refundCredits(businessId, event.data.event.data.creditKey);
       await markFailed(db, event.data.event.data.mediaId, msg);
     },
   },
   { event: "media/generate-video" },
-  async ({ event, step }) => {
+  async ({ event, step, runId }) => {
     const { businessId } = event.data;
     const db = businessDb(businessId);
     // Every step turns AppErrors into retry / stop for Inngest
     const run = <T>(id: string, fn: () => Promise<T>) => step.run(id, () => fn().catch(toInngestError));
 
-    // Before anything is paid for: the video renderer must be connected
-    await run("check-video-setup", () => assertVideoReady());
+    // Before anything is paid for: the video renderer, the pause switch and the monthly safety limit with room
+    // for this whole video (once its clips are ordered, they are paid for and must be kept)
+    await run("check-video-setup", async () => {
+      await assertVideoReady();
+      await assertBudget(db, MEDIA_VIDEO_ESTIMATE_USD);
+    });
 
     const media = await step.run("load-media", () => getMedia(db, event.data.mediaId));
     if (!media.idea) throw new NonRetriableError("No idea provided");
@@ -181,6 +191,8 @@ export const generateVideo = inngest.createFunction(
       clipsDone = clips.every((c) => c.url);
     }
     if (!clipsDone) throw new NonRetriableError("Making the scene clips took too long. Try again.");
+    // The clips exist and are paid for: from here the credits are used, even if putting the video together fails
+    await step.run("delivered", () => markDelivered({ agent: "producer", businessId, mediaId: media.id, inngestRunId: runId }, "The scene clips are made: the video's credits are used"));
 
     // 6. Our renderer draws the video (the same one as the agents' videos): clips copied into our
     // storage, the brand's look, the closing card

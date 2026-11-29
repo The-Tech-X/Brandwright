@@ -68,6 +68,8 @@ export interface PlanItem {
   pillar_id: string | null;
   persona_id: string | null;
   offering_id: string | null;
+  /** The brand subject the post is about (the place, a collection, an experience, the story) */
+  subject_id?: string | null;
   offer_id: string | null;
   /** A video the owner wants made again for this post's product (reference_videos) */
   reference_video_id?: string | null;

@@ -1,8 +1,9 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { countryName } from "@/config/countries";
 import { INDUSTRY_NEVER_SAY } from "@/config/industry-rules";
+import { loadSubjects, type BrandSubject } from "@/core/brand/subjects";
 
-// Everything the Strategist may use, loaded once: the client's answers, offerings and proof
+// Everything the Strategist may use, loaded once: the client's answers, offerings, brand subjects and proof
 // (confirmed and pending), the brand kit, plus market context that can't be cited.
 
 export interface StrategistInput {
@@ -11,6 +12,8 @@ export interface StrategistInput {
   /** Onboarding answers by key (keys match ANSWER_LABELS in core/brand/sources) */
   answers: Record<string, string>;
   offerings: { id: string; name: string; kind: string; price: number | null; currency: string | null; benefits: string[]; audience: string | null; isHero: boolean; pending: boolean }[];
+  /** Brand subjects: the space, collections, experiences and story (confirmed and suggested) */
+  subjects: BrandSubject[];
   proof: { id: string; kind: string; content: string; author: string | null }[];
   kit: string;
   /** Competitor gaps and baselines: shapes strategy, never cited as fact */
@@ -43,6 +46,8 @@ function contentLine(prefs: { goals?: string[]; mix?: string; image_styles?: str
 }
 
 export async function loadStrategistInput(db: SupabaseClient): Promise<StrategistInput> {
+  // Active ones plus suggested ones waiting for the client (not ones they rejected)
+  const subjects = loadSubjects(db, { pending: true });
   const [profileRes, offeringsRes, proofRes, kitRes, competitorsRes, learningsRes, hooksRes, referencesRes] = await Promise.all([
     db.from("business_profile").select("*").single(),
     // Active ones plus the website's pending finds (not ones the client rejected)
@@ -123,6 +128,7 @@ export async function loadStrategistInput(db: SupabaseClient): Promise<Strategis
       isHero: o.is_hero,
       pending: !o.verified,
     })),
+    subjects: await subjects,
     proof: (proofRes.data ?? []).map((r) => ({ id: r.id, kind: r.kind, content: r.content.slice(0, 400), author: r.author })),
     kit,
     marketNotes: [

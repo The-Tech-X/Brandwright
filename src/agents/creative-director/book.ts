@@ -1,3 +1,4 @@
+import { subjectLines } from "./direct-context";
 import { isFreeImageAd } from "@/config/image-ads";
 import { platformMeta } from "@/config/platforms";
 import { TEMPLATE_NOTES } from "@/creative/templates/notes";
@@ -46,6 +47,7 @@ export function buildFactBook(ctx: CreativeContext): FactBook {
   if (ctx.business.goals.length) lines.push(`Goals, in order: ${ctx.business.goals.join(", then ")}`);
   if (ctx.bible.positioning) lines.push(`Positioning: ${ctx.bible.positioning}`);
   if (ctx.bible.valueProp) lines.push(`Value proposition: ${ctx.bible.valueProp}`);
+  if (ctx.bible.brandStory) lines.push(`Brand story: ${ctx.bible.brandStory}`);
   // The market diagnosis from the Brand Bible: where every ad's diagnosis starts
   const st = ctx.bible.strategy;
   if (st) {
@@ -96,6 +98,9 @@ export function buildFactBook(ctx: CreativeContext): FactBook {
     if (p.phrases.length) lines.push(`Words they use: ${p.phrases.join("; ")}`);
   }
 
+  // What the post is about when it's a brand subject: the client's own words, to show (not to cite as a claim)
+  if (ctx.subject) lines.push("", ...subjectLines(ctx.subject));
+
   lines.push("", "FACTS YOU MAY USE (cite the label)");
   if (ctx.offering) {
     const o = ctx.offering;
@@ -140,13 +145,19 @@ export function buildFactBook(ctx: CreativeContext): FactBook {
     );
     ctx.assets.forEach((a, i) => {
       assets.set(`G${i + 1}`, a.id);
+      const ofSubject =
+        ctx.subject && a.subjectId === ctx.subject.id
+          ? " (shows this post's brand subject)"
+          : ctx.subject?.kind === "collection" && a.offeringId && ctx.subject.offeringIds.includes(a.offeringId)
+            ? " (an item of this post's collection)"
+            : "";
       if (ctx.item.format === "video") {
-        lines.push(`[G${i + 1}] ${a.kind}${a.offeringId && a.offeringId === ctx.offering?.id ? " of this offering" : ""}: ${a.description ?? "no description"}`);
+        lines.push(`[G${i + 1}] ${a.kind}${a.offeringId && a.offeringId === ctx.offering?.id ? " of this offering" : ""}${ofSubject}: ${a.description ?? "no description"}`);
         return;
       }
       // Image ads: say which product a photo shows, so an ad about the brand can still pick a real one
       const what = a.kind === "product_photo" && a.offeringName ? `product photo of "${a.offeringName}"${a.offeringId === ctx.offering?.id ? " (this offering)" : ""}` : a.kind.replace("_", " ");
-      lines.push(`[G${i + 1}] ${what}${a.description ? `: ${a.description}` : ""}`);
+      lines.push(`[G${i + 1}] ${what}${ofSubject}${a.description ? `: ${a.description}` : ""}`);
     });
   }
   if (ctx.photoStyle) lines.push("", `PHOTO STYLE: ${ctx.photoStyle}`);

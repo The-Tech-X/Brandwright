@@ -9,11 +9,13 @@ import { FormFooter } from "./FormFooter";
 import { IdeaField } from "./IdeaField";
 import { NO_PRODUCT, ProductPicker, productFields } from "./ProductPicker";
 import { StyleField } from "./StyleField";
+import { SubjectPicker } from "./SubjectPicker";
 
 /** An image ad, made by the same chain as the ones in This week: Creative Director, QA, Producer, QA. */
 export function ImageTab({ onDone }: { onDone: () => void }) {
   const [idea, setIdea] = useState("");
   const [product, setProduct] = useState(NO_PRODUCT);
+  const [subjectId, setSubjectId] = useState("");
   const [style, setStyle] = useState<string | null>(null);
   const [liked, setLiked] = useState<Upload[]>([]);
   const make = useMakeAd();
@@ -24,6 +26,7 @@ export function ImageTab({ onDone }: { onDone: () => void }) {
       format: "static",
       idea: product_name ? `${idea.trim()} (about: ${product_name})` : idea.trim(),
       offeringId: offering_id,
+      subjectId: subjectId || null,
       style,
       referenceImageKey: liked[0]?.key ?? null,
     });
@@ -34,6 +37,7 @@ export function ImageTab({ onDone }: { onDone: () => void }) {
     <div className="flex flex-col gap-6">
       <IdeaField value={idea} onChange={setIdea} format="image" placeholder="e.g. Our iced latte on a sunny café table, morning light, fresh and inviting" />
       <ProductPicker value={product} onChange={setProduct} />
+      <SubjectPicker value={subjectId} onChange={setSubjectId} />
       <StyleField format="static" value={style} onChange={setStyle} />
       <Field label="Reference image" optional hint="An ad you like. Yours is made the same way (layout, style, colours, mood) with your brand and product; its words and brand are never copied.">
         <MediaUploader purpose="referenceImage" max={1} value={liked} onChange={setLiked} />

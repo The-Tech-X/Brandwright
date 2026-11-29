@@ -35,6 +35,7 @@ export type RawClaim = z.infer<typeof claim>;
 export const bibleCoreSchema = z.object({
   positioning: claim,
   valueProp: claim,
+  brandStory: claim.nullish().catch(null),
   tone: z.object({ summary: claim, traits: list(claim, 6), examples: strings(4) }),
   visualRules: list(claim, 8),
   offerStack: list(z.object({ offering: z.string(), role: z.enum(["hero", "core", "entry", "upsell"]).catch("core"), pitch: claim }), 20),
@@ -67,6 +68,7 @@ ${SOURCE_RULES}
 Write:
 - positioning: one or two sentences: who it's for, what it is, why it's different.
 - valueProp: the main promise to the customer, in plain words.
+- brandStory: who the brand is and why it exists, in two or three sentences, from the sources (founders, origin, craft, the place); null when the sources don't say.
 - tone: a summary, 3–5 traits (each a claim, e.g. "Warm and direct: …"), and 3 example sentences written in that tone.
 - visualRules: 3–6 rules for images and layout (cite K for the brand kit).
 - offerStack: the offerings (O labels) worth promoting, with a role (hero = lead product, core, entry = low-risk first buy, upsell) and a one-line pitch claim. Use only O labels from the list.
@@ -80,10 +82,12 @@ Write:
   - mechanism: how the product or service gets its result differently (a Claim with sources), or null when the sources don't say.
   - distinctiveAssets: 2–6 brand cues every ad should repeat early (colours, a signature product, a recurring phrase or character, a sound), from the brand kit and the brand's own material.
 
+Brand subjects (B) are what the brand can be shown through besides what it sells: its place, collections, experiences and story. Where they fit, draw on them for the positioning, the brand story, visual rules and distinctive assets.
+
 Write in the business's language. Be specific; avoid generic marketing filler.
 
 Return JSON:
-{ "positioning": Claim, "valueProp": Claim, "tone": { "summary": Claim, "traits": Claim[], "examples": string[] }, "visualRules": Claim[], "offerStack": [{ "offering": "O1", "role": "hero" | "core" | "entry" | "upsell", "pitch": Claim }], "do": Claim[], "dont": Claim[], "neverSay": string[], "strategy": { "sophistication": number, "sophisticationWhy": string, "desires": string[], "beliefs": string[], "identity": string, "mechanism": Claim | null, "distinctiveAssets": string[] } }
+{ "positioning": Claim, "valueProp": Claim, "brandStory": Claim | null, "tone": { "summary": Claim, "traits": Claim[], "examples": string[] }, "visualRules": Claim[], "offerStack": [{ "offering": "O1", "role": "hero" | "core" | "entry" | "upsell", "pitch": Claim }], "do": Claim[], "dont": Claim[], "neverSay": string[], "strategy": { "sophistication": number, "sophisticationWhy": string, "desires": string[], "beliefs": string[], "identity": string, "mechanism": Claim | null, "distinctiveAssets": string[] } }
 where Claim = { "text": string, "sources": string[] }`;
 
 // ---------- Personas and pillars ----------

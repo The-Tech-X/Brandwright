@@ -57,6 +57,7 @@ const itemRow = (planId: string, i: PlannedItem) => ({
   pillar_id: i.pillarId,
   persona_id: i.personaId,
   offering_id: i.offeringId,
+  subject_id: i.subjectId,
   offer_id: i.offerId,
   funnel_stage: i.funnelStage,
   objective: i.objective,

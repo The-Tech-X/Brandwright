@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { AppError } from "@/core/errors";
 import { assertOwnKey, businessIdOf } from "@/core/business";
 import { removeFiles } from "@/providers/storage/remove-files";
+import { assetFileKeys } from "./footage";
 import { RESOURCES, resourceSchema, type ResourceDef, type ResourceKey, type ResourceRow } from "./resources";
 
 // Reads and writes Brand Hub lists using the definitions in resources.ts.
@@ -75,5 +76,5 @@ export async function removeResource(db: SupabaseClient, key: ResourceKey, id: s
   }
   const { data, error } = await db.from(d.table).delete().eq("id", id).select("*").maybeSingle();
   if (error) throw error;
-  if (key === "assets" && data?.storage_key) await removeFiles(data.business_id, [data.storage_key]).catch(() => undefined);
+  if (key === "assets" && data?.storage_key) await removeFiles(data.business_id, assetFileKeys(data)).catch(() => undefined);
 }

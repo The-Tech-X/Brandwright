@@ -1,3 +1,4 @@
+import type { SubjectKind } from "@/core/brand/subjects";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { getItem, getPlan, approvedBible } from "@/core/plans/plans";
 import type { BibleStrategy } from "@/core/brand/bible";
@@ -7,6 +8,7 @@ import { contentRules, type ContentRules } from "@/core/content/prefs";
 import { layoutsFor } from "@/core/content/styles";
 import { loadMoments, referenceLessons, type Moment } from "@/core/brand/footage";
 import type { ReferenceVideo } from "@/prompts/agents/reference-video";
+import type { PhotoLook } from "@/prompts/agents/photo-descriptions";
 import { loadReference } from "./reference";
 import { ai } from "@/providers/ai/registry";
 import type { Usage } from "@/providers/usage";
@@ -23,16 +25,19 @@ export interface CreativeContext {
   rules: ContentRules;
   ctaLinks: Record<string, string>;
   avoidWords: string[];
-  bible: { positioning: string; valueProp: string; tone: string; traits: string[]; examples: string[]; dos: string[]; donts: string[]; neverSay: string[]; visualRules: string[]; strategy: BibleStrategy | null };
+  bible: { positioning: string; valueProp: string; /** Who the brand is and why it exists; "" when the Bible has none */ brandStory: string; tone: string; traits: string[]; examples: string[]; dos: string[]; donts: string[]; neverSay: string[]; visualRules: string[]; strategy: BibleStrategy | null };
   persona: { id: string; name: string; summary: string | null; pains: string[]; desires: string[]; objections: string[]; triggers: string[]; phrases: string[] } | null;
   pillar: { name: string; description: string | null } | null;
   offering: { id: string; name: string; kind: string; description: string | null; price: number | null; currency: string | null; priceModel: string | null; benefits: string[]; objections: string[]; audience: string | null; url: string | null; attributes?: Record<string, unknown> } | null;
+  /** The brand subject the post is about (only an active one), with the names of its products or services */
+  subject: { id: string; kind: SubjectKind; name: string; description: string | null; highlights: string[]; offerings: string[]; offeringIds: string[] } | null;
   /** A post about the brand (no offering): every active product and service, so the range is known. Empty otherwise */
   range: { name: string; kind: string; description: string | null; price: number | null; currency: string | null; priceModel: string | null }[];
   offer: { id: string; title: string; details: string | null; code: string | null; endsAt: string | null } | null;
   proof: { id: string; kind: string; content: string; author: string | null; rating: number | null }[];
-  /** The client's own photos; `offeringName` says which product a product photo shows */
-  assets: { id: string; kind: string; description: string | null; offeringId: string | null; offeringName: string | null; storageKey: string }[];
+  /** The client's own photos; `offeringName` says which product a product photo shows, `subjectId` which brand subject a photo shows */
+  /** `look`: how the photo was shot (brand_assets.photo_analysis), or null before it was analysed */
+  assets: { id: string; kind: string; description: string | null; offeringId: string | null; offeringName: string | null; subjectId: string | null; storageKey: string; look: PhotoLook | null }[];
   passages: { id: string; text: string }[];
   recentHooks: string[];
   photoStyle: string | null;
@@ -69,6 +74,22 @@ function toneLine(tone: Record<string, number> | null): string {
     .join(", ");
 }
 
+/** The post's brand subject when it's still active (an archived one makes the post a plain brand post), its offerings named. */
+export function activeSubject(row: Record<string, any> | null, offerings: { id: string; name: string }[]): CreativeContext["subject"] {
+  if (!row || row.active !== true) return null;
+  const names = new Map(offerings.map((o) => [o.id, o.name]));
+  return {
+    id: row.id,
+    kind: row.kind,
+    name: row.name,
+    description: row.description ?? null,
+    highlights: row.highlights ?? [],
+    offerings: ((row.offering_ids ?? []) as string[]).map((id) => names.get(id)).filter((n): n is string => !!n),
+    // Only the active ones (those the names list knows), so an archived product's photos never go
+    offeringIds: ((row.offering_ids ?? []) as string[]).filter((id) => names.has(id)),
+  };
+}
+
 const texts = (claims: any[] | undefined) => (claims ?? []).map((c) => c?.text).filter(Boolean) as string[];
 
 /**
@@ -89,7 +110,8 @@ function mixed<T extends { offering_id: string | null }>(rows: T[]): T[] {
 export async function loadCreativeContext(db: SupabaseClient, itemId: string): Promise<{ ctx: CreativeContext; usage: Usage | null }> {
   const item = await getItem(db, itemId);
   const [plan, bible] = await Promise.all([getPlan(db, item.plan_id), approvedBible(db)]);
-  const [profile, persona, pillar, offering, range, offer, proof, assets, kit, hooks] = await Promise.all([
+  const [subjectRow, profile, persona, pillar, offering, range, offer, proof, assets, kit, hooks] = await Promise.all([
+    item.subject_id ? db.from("brand_subjects").select("*").eq("id", item.subject_id).maybeSingle() : Promise.resolve({ data: null, error: null }),
     db.from("business_profile").select("*").single(),
     item.persona_id ? db.from("personas").select("*").eq("id", item.persona_id).maybeSingle() : Promise.resolve({ data: null, error: null }),
     item.pillar_id ? db.from("content_pillars").select("name, description").eq("id", item.pillar_id).maybeSingle() : Promise.resolve({ data: null, error: null }),
@@ -107,14 +129,19 @@ export async function loadCreativeContext(db: SupabaseClient, itemId: string): P
     // The client's own photos only: references are other brands' posts, never used as ours
     db
       .from("brand_assets")
-      .select("id, kind, ai_description, offering_id, storage_key, tags, offerings(name)")
+      .select("id, kind, ai_description, offering_id, subject_id, storage_key, tags, photo_analysis, offerings(name)")
       .in("kind", ["product_photo", "person", "general", "team", "location", "work"])
       .order("created_at")
       .limit(60),
     db.from("brand_kit").select("photo_style, layout_style, design_language, template_ids, logo_variants").single(),
     db.from("hook_library").select("text").order("created_at", { ascending: false }).limit(25),
   ]);
-  for (const r of [profile, persona, pillar, offering, range, offer, proof, assets, kit, hooks]) if (r.error) throw r.error;
+  for (const r of [subjectRow, profile, persona, pillar, offering, range, offer, proof, assets, kit, hooks]) if (r.error) throw r.error;
+
+  // A collection or experience names its products or services (only active ones)
+  const subjectOfferingIds: string[] = subjectRow.data?.active ? (subjectRow.data.offering_ids ?? []) : [];
+  const subjectOfferings = subjectOfferingIds.length ? await db.from("offerings").select("id, name").in("id", subjectOfferingIds).eq("active", true) : { data: [], error: null };
+  if (subjectOfferings.error) throw subjectOfferings.error;
 
   // Image ads: the last image ads' designs (any week), so this one doesn't repeat them
   const { data: recent, error: recentError } =
@@ -137,7 +164,7 @@ export async function loadCreativeContext(db: SupabaseClient, itemId: string): P
   // Videos: the client's own footage and their reference videos' lessons
   const video = item.format === "video";
   const people = contentRules(profile.data).people;
-  const [moments, lessons] = video ? await Promise.all([loadMoments(db, { offeringId: item.offering_id, people }), referenceLessons(db)]) : [[], []];
+  const [moments, lessons] = video ? await Promise.all([loadMoments(db, { offeringId: item.offering_id, subjectId: item.subject_id, people }), referenceLessons(db)]) : [[], []];
   // The post's own reference video, watched before the brief (produce-item)
   const reference = video && item.reference_video_id ? await loadReference(db, item.reference_video_id) : null;
 
@@ -185,6 +212,7 @@ export async function loadCreativeContext(db: SupabaseClient, itemId: string): P
       bible: {
         positioning: c.positioning?.text ?? "",
         valueProp: c.value_prop?.text ?? "",
+        brandStory: c.brand_story?.text ?? "",
         tone: c.tone_guide?.summary?.text ?? "",
         traits: texts(c.tone_guide?.traits),
         examples: c.tone_guide?.examples ?? [],
@@ -224,6 +252,7 @@ export async function loadCreativeContext(db: SupabaseClient, itemId: string): P
             attributes: offering.data.attributes ?? {},
           }
         : null,
+      subject: activeSubject(subjectRow.data, subjectOfferings.data ?? []),
       range: (range.data ?? []).map((o) => ({ name: o.name, kind: o.kind, description: o.description, price: o.price, currency: o.currency, priceModel: o.price_model })),
       // An offer the client hasn't confirmed is never used
       offer: offerRow && offerRow.verified !== false ? { id: offerRow.id, title: offerRow.title, details: offerRow.details, code: offerRow.code, endsAt: offerRow.ends_at } : null,
@@ -234,7 +263,9 @@ export async function loadCreativeContext(db: SupabaseClient, itemId: string): P
         description: a.ai_description ?? (a.tags ?? []).join(", ") ?? null,
         offeringId: a.offering_id,
         offeringName: (a.offerings as unknown as { name: string } | null)?.name ?? null,
+        subjectId: a.subject_id ?? null,
         storageKey: a.storage_key,
+        look: (a.photo_analysis as PhotoLook | null) ?? null,
       })),
       passages,
       recentHooks: (hooks.data ?? []).map((h) => h.text),

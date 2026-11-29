@@ -28,6 +28,8 @@ type Events = {
   "brand/regenerate": ForBusiness<{ runId: string; note: string | null; /** Its credits, given back when it fails */ creditKey?: string }>;
   /** The client added their own video in Brand → Assets: watch it for usable moments */
   "brand/footage-added": ForBusiness;
+  /** Brand → Brand subjects → Suggest: find subjects and link photos and moments to them */
+  "brand/suggest-subjects": ForBusiness<{ /** Its credits, given back when it fails */ creditKey: string }>;
   /** A Brand Bible version was approved */
   "brand/approved": ForBusiness<{ bibleId: string; version: number }>;
 
@@ -79,6 +81,7 @@ const STARTS: Partial<Record<keyof Events, string>> = {
   "brand/regenerate": "rewriting the Brand Bible",
   "brand/approved": "starting the weekly loop",
   "brand/footage-added": "watching the new video",
+  "brand/suggest-subjects": "suggesting brand subjects",
   "media/generate-image": "starting the image",
   "media/generate-video": "starting the video",
   "media/deleted": "cleaning up the deleted media",

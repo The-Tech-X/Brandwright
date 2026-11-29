@@ -17,7 +17,7 @@ import { useResource, useResourceMutations } from "../../hooks/useResource";
 import { ResourceForm, type PhotoChange } from "./ResourceForm";
 import { useSaveOfferingPhotos } from "./OfferingPhotos";
 
-const PENDING_KIND: Partial<Record<ResourceKey, PendingKind>> = { offerings: "offering", offers: "offer", proof: "proof" };
+const PENDING_KIND: Partial<Record<ResourceKey, PendingKind>> = { offerings: "offering", offers: "offer", subjects: "subject", proof: "proof" };
 
 /** A field's value as a short label for the list. */
 function display(field: FieldDef, value: unknown): string | null {
@@ -50,13 +50,15 @@ interface ResourceListProps {
   renderExtra?: (row: ResourceRow) => ReactNode;
   /** Extra badge next to a row's title */
   badge?: (row: ResourceRow) => ReactNode;
+  /** Extra buttons next to Add, e.g. Suggest on brand subjects */
+  actions?: ReactNode;
 }
 
 /**
  * Add, edit, archive (or delete) and restore rows of one brand list. Rows the agents found show
  * "Found on your website" with Confirm / Reject until the client decides.
  */
-export function ResourceList({ resource, emptyIcon, emptyText, layout = "list", renderExtra, badge }: ResourceListProps) {
+export function ResourceList({ resource, emptyIcon, emptyText, layout = "list", renderExtra, badge, actions }: ResourceListProps) {
   const def = RESOURCES[resource];
   const fields: FieldDef[] = def.fields;
   const [showArchived, setShowArchived] = useState(false);
@@ -121,7 +123,7 @@ export function ResourceList({ resource, emptyIcon, emptyText, layout = "list", 
               )}
               {pending && (
                 <Badge tone="warn" size="sm">
-                  Found on your website
+                  {resource === "subjects" ? "Suggested by Brandwright" : "Found on your website"}
                 </Badge>
               )}
               {archived && <Badge size="sm">Archived</Badge>}
@@ -183,6 +185,7 @@ export function ResourceList({ resource, emptyIcon, emptyText, layout = "list", 
         </span>
         <div className="flex flex-wrap items-center gap-4">
           {def.archive && <Switch checked={showArchived} onChange={setShowArchived} label="Show archived" />}
+          {actions}
           {addButton}
         </div>
       </div>

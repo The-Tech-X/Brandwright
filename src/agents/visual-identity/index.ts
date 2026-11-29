@@ -90,7 +90,7 @@ export const visualIdentityAnalyst = defineResearchAgent("visual_identity_analys
         task(
           `watch-video-${i}`,
           async (track) => {
-            const res = await watchVideo(db(), video, businessBrief(ctx));
+            const res = await watchVideo(db(), video, businessBrief(ctx), businessId);
             if (res.usage) track(res.usage);
             return res.analysis;
           },

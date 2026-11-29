@@ -4,6 +4,7 @@ import type { OnboardingRaw } from "./load";
 import { ownRow } from "@/lib/supabase/own-row";
 import { assertOwnKey, businessIdOf } from "@/core/business";
 import { removeFiles } from "@/providers/storage/remove-files";
+import { assetFileKeys } from "@/core/brand/footage";
 
 export async function upsertRows(db: SupabaseClient, table: string, rows: Record<string, unknown>[]) {
   if (!rows.length) return;
@@ -43,9 +44,10 @@ export async function syncAssets(
   const keep = new Set(rows.map((r) => r.id));
   const gone = existing.filter((a) => !keep.has(a.id));
   if (!gone.length) return;
-  const { error } = await db.from("brand_assets").delete().in("id", gone.map((a) => a.id));
+  // The deleted rows come back with their analysis, so a video's moment stills go with it
+  const { data: deleted, error } = await db.from("brand_assets").delete().in("id", gone.map((a) => a.id)).select("storage_key, analysis");
   if (error) throw error;
-  await removeFiles(businessId, gone.map((a) => a.storage_key));
+  await removeFiles(businessId, (deleted ?? []).flatMap(assetFileKeys));
 }
 
 /**

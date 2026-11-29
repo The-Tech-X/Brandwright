@@ -8,6 +8,7 @@ import { useDecidePending, usePendingFacts } from "../../hooks/useBible";
 const GROUPS: { kind: PendingKind; title: string }[] = [
   { kind: "offering", title: "Products and services" },
   { kind: "offer", title: "Offers and deals" },
+  { kind: "subject", title: "Brand subjects" },
   { kind: "proof", title: "Reviews and proof" },
 ];
 

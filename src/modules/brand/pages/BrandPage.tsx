@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { BookOpen, Images, Package, Palette, Percent, Quote, Swords, Target, Users, type LucideIcon } from "lucide-react";
+import { BookOpen, Images, Package, Palette, Percent, Quote, Sparkles, Swords, Target, Users, type LucideIcon } from "lucide-react";
 import { Badge } from "@/components/kit/Badge";
 import { PageHeader } from "@/components/kit/PageHeader";
 import { SectionNav, type SectionNavItem } from "@/components/kit/SectionNav";
@@ -14,8 +14,9 @@ import { BibleReview } from "../components/bible/BibleReview";
 import { KitTab } from "../components/KitTab";
 import { RefreshButton, RefreshProgress } from "../components/RefreshPanel";
 import { ResourceList } from "../components/resources/ResourceList";
+import { SuggestSubjectsButton } from "../components/SuggestSubjects";
 
-type Tab = "bible" | "offerings" | "offers" | "proof" | "assets" | "personas" | "pillars" | "competitors" | "kit";
+type Tab = "bible" | "offerings" | "subjects" | "offers" | "proof" | "assets" | "personas" | "pillars" | "competitors" | "kit";
 
 /** A competitor's analysis from the Social & Market Analyst, under its card. */
 function CompetitorAnalysis({ row }: { row: ResourceRow }) {
@@ -64,6 +65,14 @@ const TABS: { value: Tab; label: string; icon: LucideIcon; pending?: PendingKind
     pending: "offering",
     description: "Products and services. Hero offerings get the most posts.",
     render: () => <ResourceList resource="offerings" emptyIcon={Package} emptyText="Add what you sell so agents can promote it." />,
+  },
+  {
+    value: "subjects",
+    label: "Brand subjects",
+    icon: Sparkles,
+    pending: "subject",
+    description: "Your place, collections, experiences and story. Posts can be about these as well as what you sell.",
+    render: () => <ResourceList resource="subjects" actions={<SuggestSubjectsButton />} emptyIcon={Sparkles} emptyText="Add your space, a collection, an experience or your story, or press Suggest." />,
   },
   {
     value: "offers",

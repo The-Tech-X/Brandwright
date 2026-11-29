@@ -1,6 +1,7 @@
 import { platformMeta } from "@/config/platforms";
 import { AD_OBJECTIVES, type AdObjective, type Format } from "@/core/creative/brief";
 import { MIX_VIDEO_SHARE, stylesFor, type StyleFormat } from "@/core/content/styles";
+import type { SubjectKind } from "@/core/brand/subjects";
 import type { ContentMix, ImageStyle, PeopleChoice, VideoStyle } from "@/core/onboarding/options";
 import type { FunnelStage } from "@/core/plans/types";
 import { addDays, zonedToUtc } from "@/lib/zoned-time";
@@ -69,6 +70,8 @@ export interface SlotInput {
   people?: PeopleChoice | null;
   /** The client has a video of someone talking to camera (talking and customer-video styles stay real) */
   talkingFootage?: boolean;
+  /** Kinds of the business's active brand subjects: with no style picks, the subject styles that fit join the rotation */
+  subjectKinds?: SubjectKind[];
   /** Style → score vs. baseline from learnings (1 = average) */
   styleScores?: Record<string, number>;
   /** Format → score vs. baseline from learnings (1 = average); missing = no data */
@@ -241,10 +244,10 @@ function formatWeights(scores?: SlotInput["formatScores"], mix?: ContentMix | nu
 function styleOptions(input: SlotInput): Record<StyleFormat, (ImageStyle | VideoStyle)[]> {
   const picked = input.styles ?? { image: [], video: [] };
   const people = input.people ?? null;
-  const video = stylesFor("video", picked, people, input.talkingFootage);
+  const video = stylesFor("video", picked, people, input.talkingFootage, input.subjectKinds);
   return {
-    static: stylesFor("static", picked, people, input.talkingFootage),
-    carousel: stylesFor("carousel", picked, people, input.talkingFootage),
+    static: stylesFor("static", picked, people, input.talkingFootage, input.subjectKinds),
+    carousel: stylesFor("carousel", picked, people, input.talkingFootage, input.subjectKinds),
     // Every video can at least be a voice-over explainer
     video: video.length ? video : ["faceless"],
   };
@@ -307,7 +310,7 @@ export function planSlots(input: SlotInput): SlotPlan[] {
   const styles = styleOptions(input);
   // Asked for a kind by name, but none of the client's picked styles fit it: any style that does
   for (const f of new Set(formatsOfBatch ?? [])) {
-    if (f !== "text" && !styles[f].length) styles[f] = stylesFor(f, { image: [], video: [] }, input.people ?? null, input.talkingFootage);
+    if (f !== "text" && !styles[f].length) styles[f] = stylesFor(f, { image: [], video: [] }, input.people ?? null, input.talkingFootage, input.subjectKinds);
   }
   const nextStyle = styleRotation(styles, input.styleScores);
   const goals = (input.goals ?? []).filter(Boolean);

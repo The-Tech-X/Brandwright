@@ -12,6 +12,8 @@ export const LIMITS = {
   offeringsMax: 15,
   /** Real photos per product */
   offeringPhotosMax: 3,
+  /** Brand subjects a business can have (its place, collections, experiences, story) */
+  subjectsMax: 12,
   /** Main products the website scan adds (the client can add more by hand) */
   scanOfferingsMax: 5,
   /** Photos the website scan saves per product */

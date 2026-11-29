@@ -30,6 +30,19 @@ export const BUSINESS_TYPE_OPTIONS: { value: BusinessType; label: string; descri
   { value: "service", label: "Services", description: "Work you do for clients: clinics, agencies, salons, coaching, repairs." },
 ];
 
+/** "What do you sell?" on screen: the two business types plus a place people visit (business_profile.is_place) */
+export type SellChoice = BusinessType | "place";
+export const SELL_OPTIONS: { value: SellChoice; label: string; description: string }[] = [
+  ...BUSINESS_TYPE_OPTIONS,
+  { value: "place", label: "A place people visit", description: "Customers come to you: a cafe, restaurant, gym, studio, salon or hotel." },
+];
+
+/** For a place: what customers pay for, which sets the products or services step */
+export const PLACE_PAYS_OPTIONS: { value: BusinessType; label: string }[] = [
+  { value: "product", label: "Things they buy (a menu, drinks, retail)" },
+  { value: "service", label: "Visits, classes or memberships" },
+];
+
 export const GOAL_OPTIONS: { value: Goal; label: string; description: string }[] = [
   { value: "awareness", label: "Awareness", description: "Get seen by more people" },
   { value: "leads", label: "Leads", description: "Enquiries, calls, form fills" },

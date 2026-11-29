@@ -28,9 +28,9 @@ Older planning pages (the Blueprint, Data Model and Sprint plans on claude.ai) a
 
 ## Current state (2026-11-24)
 
-- Built: onboarding v2 (website scan first) → brand research (agents 1–4) → Brand Bible approval → weekly loop (agents 5–9) → learning loop (agent 10). Manual Media, Posts and Calendar screens. Performance, Activity and Credits screens. Settings: Business profile, Content, Automation, Connected accounts. Credits (clients pay with credits an admin adds) and the admin panel (`/admin`: dashboard, businesses, usage, top-ups, prices).
+- Built: onboarding v2 (website scan first) → brand research (agents 1–4) → Brand Bible approval → weekly loop (agents 5–9) → learning loop (agent 10). Manual Media, Posts and Calendar screens. Performance, Activity and Credits screens. Settings: Business profile, Content, Automation, Connected accounts. Credits (clients pay with credits an admin adds) and the admin panel (`/admin`: dashboard, businesses, usage, top-ups, prices, video quality).
 - Videos: every video is drawn by Remotion on our worker from a Timeline our code builds (storylines per style, scene library, five looks, captions, cards, stickers, transitions, sound effects). The client's own videos are watched for usable moments and used in scenes. See `docs/technical.md` → Videos.
-- Files are in Cloudflare R2. The database is not set up yet: the whole database is `supabase/schema.sql`, run once on a new, empty Supabase project; then make the first admin with `scripts/setup/admin.ts`. Nothing (Supabase, R2, Inngest, vendors) is connected yet; every setting goes in `.env.local`.
+- Files are in Cloudflare R2. The Supabase database is set up from `supabase/schema.sql` (run once on a new, empty project; then the first admin with `scripts/setup/admin.ts`). Later schema changes are run on it as their own `alter …` statements, never the whole file again. Every setting goes in `.env.local`.
 - Not yet: a real end-to-end weekly run with paid calls, the publisher tested end to end, the worker update deployed to the VPS, email sending (`EMAIL_ENABLED` off), a custom domain for files (still `r2.dev`).
 
 ### Decisions worth knowing
@@ -57,6 +57,8 @@ npm run trace            # Report of the latest research run (TRACE_LOG=1 in .en
 # Offline checks (no vendors, no database writes)
 npm run smoke scripts/check/weekly-logic.ts      # Planner slots, content rules, brief checks, captions
 npm run smoke scripts/check/video-logic.ts       # Storylines, video brief checks, looks, the video timeline
+npm run smoke scripts/check/video-director.ts    # Brand-subject videos: references, clip cap, treatment and critic rules, quality check, admin summary
+npm run smoke scripts/check/subject-planning.ts  # Brand-subject styles, Planner subject labels, the subject in the post, the learnings tag
 npm run smoke scripts/check/research-logic.ts    # Agents 1–4: ranking, chunking, colours, baselines
 npm run smoke scripts/check/learning-logic.ts    # Engagement rate, baselines, scores, learnings
 npm run smoke scripts/check/error-messages.ts    # Every error says who failed, what they were doing and why (vendor replies faked)
@@ -133,7 +135,7 @@ All external services go through adapters in `src/providers/`. Never import a ve
 
 ### Agents
 
-Each agent is an Inngest function, one step per outside call, and logs every step (summary, tokens, `cost_usd`, duration) to `agent_runs` through `agentStep(step, id, opts, async (track) => …)` in `src/agents/run.ts`; call `track(result.usage)` after each paid call. Before the step runs, `assertBudget` (`src/agents/budget.ts`) stops it with `PAUSED` or `BUDGET_REACHED` (the monthly AI safety cap, Brandwright's own guard).
+Each agent is an Inngest function, one step per outside call, and logs every step (summary, tokens, `cost_usd`, duration) to `agent_runs` through `agentStep(step, id, opts, async (track) => …)` in `src/agents/run.ts`; call `track(result.usage)` after each paid call. Before the step runs, `assertBudget` (`src/agents/budget.ts`) stops it with `PAUSED` or `BUDGET_REACHED` (the monthly AI safety cap, Brandwright's own guard). A post's production is the exception: it checks every limit once before it starts (with room for its whole run, `weekly/estimate.ts`), then its steps run unguarded so a vendor job already sent always finishes; credits come back only when the paid result never came (`markDelivered` / `wasDelivered`).
 
 **Credits**: anything that costs money takes the business's credits through `core/credits/` (`spendCredits` with a key, so retries never charge twice; `refundCredits` with the same key when the work fails; `assertCredits` / `check.ts` before starting from a screen). A post's production run charges `produce:<item>:<runId>` and its `onFailure` refunds it. Too few credits is `NO_CREDITS` (permanent, account-wide). New paid actions need a `credit_prices` row and a charge point; see `docs/technical.md` → Credits.
 
@@ -207,7 +209,7 @@ Never append `2>&1` to the types command — stderr noise breaks the generated f
 
 ### Schema rules
 
-- 32 business tables plus `businesses`, and two that belong to no business (`admins`, `credit_prices`), all in `docs/database.md` (that file is the current truth). Every business table has `business_id`. Settings tables (`business_profile`, `app_settings`, `brand_kit`) have one row per business (primary key `business_id`), made when the business is created.
+- 33 business tables plus `businesses`, and two that belong to no business (`admins`, `credit_prices`), all in `docs/database.md` (that file is the current truth). Every business table has `business_id`. Settings tables (`business_profile`, `app_settings`, `brand_kit`) have one row per business (primary key `business_id`), made when the business is created.
 - Products and services are one table, `offerings`, with `kind`. Type-specific details go in `attributes`.
 - Brand rows (`offerings`, `personas`, `content_pillars`, `offers`) are archived with `active = false`, never hard-deleted.
 - `brand_bible` is versioned; only one row per business can be `approved` (partial unique index).

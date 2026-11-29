@@ -40,6 +40,9 @@ type ItemTags = {
   desire?: string | null;
   awareness_level?: string | null;
   brief?: { styleModifier?: string | null } | null;
+  offering_id?: string | null;
+  /** The post's brand subject (embedded from brand_subjects) */
+  subject?: { kind: string } | { kind: string }[] | null;
 };
 
 export function tagsOf(item: ItemTags | null, mediaType: string | null, publishedAt: string, tz: string): PerfPost["tags"] {
@@ -58,6 +61,9 @@ export function tagsOf(item: ItemTags | null, mediaType: string | null, publishe
   if (item.desire) tags.push({ dimension: "desire", value: item.desire });
   if (item.awareness_level) tags.push({ dimension: "awareness_level", value: item.awareness_level });
   if (item.brief?.styleModifier) tags.push({ dimension: "style_modifier", value: item.brief.styleModifier });
+  // Subject posts against offering and brand posts, so the Planner's balance follows results
+  const subject = one(item.subject);
+  tags.push({ dimension: "subject_kind", value: subject?.kind ?? (item.offering_id ? "offering" : "brand") });
   return tags;
 }
 
@@ -65,7 +71,7 @@ export async function loadPerformance(db: SupabaseClient, sinceIso: string, tz: 
   const { data, error } = await db
     .from("post_targets")
     .select(
-      "id, platform, caption, url, published_at, post:posts!inner(id, plan_item_id, media:media(id, type, storage_key), item:plan_items!posts_plan_item_id_fkey(id, angle, hook_type, hook_text, format, style, framework, levers, pillar_id, persona_id, ad_objective, desire, awareness_level, brief)), post_metrics(captured_on, impressions, reach, views, likes, comments, shares, saves, clicks, engagement_rate)"
+      "id, platform, caption, url, published_at, post:posts!inner(id, plan_item_id, media:media(id, type, storage_key), item:plan_items!posts_plan_item_id_fkey(id, angle, hook_type, hook_text, format, style, framework, levers, pillar_id, persona_id, ad_objective, desire, awareness_level, brief, offering_id, subject:brand_subjects!plan_items_subject_id_fkey(kind))), post_metrics(captured_on, impressions, reach, views, likes, comments, shares, saves, clicks, engagement_rate)"
     )
     .eq("status", "published")
     .gte("published_at", sinceIso);
@@ -104,7 +110,7 @@ export async function loadPerformance(db: SupabaseClient, sinceIso: string, tz: 
 export async function loadRejected(db: SupabaseClient, sinceIso: string, tz: string) {
   const { data, error } = await db
     .from("feedback")
-    .select("created_at, item:plan_items(id, angle, hook_type, hook_text, format, style, framework, levers, pillar_id, persona_id, ad_objective, desire, awareness_level, brief, platforms, slot_at)")
+    .select("created_at, item:plan_items(id, angle, hook_type, hook_text, format, style, framework, levers, pillar_id, persona_id, ad_objective, desire, awareness_level, brief, platforms, slot_at, offering_id, subject:brand_subjects!plan_items_subject_id_fkey(kind))")
     .eq("action", "reject")
     .gte("created_at", sinceIso);
   if (error) throw error;

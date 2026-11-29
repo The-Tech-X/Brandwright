@@ -18,7 +18,9 @@ import { isDirectVideo } from "@/config/video-direct";
 import { studyReference } from "@/agents/creative-director/reference";
 import type { ProduceArgs, Produced } from "@/agents/producer/types";
 import { produceVideo, type VideoState } from "@/agents/producer/video";
-import { taskFor } from "./task";
+import { markDelivered, taskFor, wasDelivered } from "./task";
+import { runEstimateUsd } from "./estimate";
+import { assertBudget } from "@/agents/budget";
 import { optional } from "@/agents/run";
 import { assertVideoReady } from "@/providers/ffmpeg/client";
 import { failureMessage, toInngestError } from "@/jobs/to-inngest-error";
@@ -46,8 +48,10 @@ export const produceItem = inngest.createFunction(
     onFailure: async ({ event, error }) => {
       const { businessId, itemId, planId, oneOff } = event.data.event.data;
       const db = businessDb(businessId);
-      const message = failureMessage(error);
-      await refundCredits(businessId, creditKey(itemId, event.data.run_id));
+      // The vendor already made the picture or video: its credits are used. Otherwise nothing was delivered: they go back.
+      const delivered = await wasDelivered(db, event.data.run_id).catch(() => false);
+      if (!delivered) await refundCredits(businessId, creditKey(itemId, event.data.run_id));
+      const message = delivered ? `${failureMessage(error).replace(/\.?$/, ".")} It was made before this failed, so its credits were used.` : failureMessage(error);
       await db.from("plan_items").update({ status: "failed", error: message }).eq("id", itemId);
       await db.from("media").update({ status: "failed", error: message }).eq("plan_item_id", itemId).eq("status", "generating");
       await inngest.send({ name: "plan-item/settled", data: { businessId, itemId, planId, oneOff } });
@@ -57,8 +61,10 @@ export const produceItem = inngest.createFunction(
   async ({ event, step, runId }) => {
     const { businessId, itemId, planId, note = null, oneOff = false } = event.data;
     const db = () => businessDb(businessId);
-    const cd = taskFor(step, "creative_director", { businessId, planId, itemId });
-    const qa = taskFor(step, "qa_critic", { businessId, planId, itemId });
+    // Every limit is checked once, below, before anything is spent; after that the run's steps don't stop on them
+    const run = { inngestRunId: runId, checked: true };
+    const cd = taskFor(step, "creative_director", { businessId, planId, itemId, ...run });
+    const qa = taskFor(step, "qa_critic", { businessId, planId, itemId, ...run });
 
     const settle = (status: "ready" | "needs_review", report?: Partial<QaReport>) =>
       step.run(`settle-${status}`, async () => {
@@ -66,10 +72,12 @@ export const produceItem = inngest.createFunction(
         await updateItem(db(), itemId, { status, qa_report: { ...(item.qa_report ?? {}), ...report } });
       });
 
-    // Videos need our renderer: check it before the brief, so nothing is spent on a video that can't be made
-    const format = await step.run("check-video-setup", async () => {
+    // Every limit before anything is spent or charged: the renderer for videos, the pause switch, and the monthly
+    // safety limit with room for this whole run. Once the run starts, a vendor job it sends always finishes.
+    const format = await step.run("check-limits", async () => {
       const item = await getItem(db(), itemId);
       if (item.format === "video") await assertVideoReady().catch(toInngestError);
+      await assertBudget(db(), runEstimateUsd(item)).catch(toInngestError);
       return item.format;
     });
 
@@ -80,13 +88,10 @@ export const produceItem = inngest.createFunction(
     });
 
     // Direct video: one written prompt, one Seedance video, final (config/video-direct.ts)
-    if (isDirectVideo(format)) return produceDirectVideo(step, db, { businessId, planId, itemId, oneOff }, settle);
+    if (isDirectVideo(format)) return produceDirectVideo(step, db, { businessId, planId, itemId, oneOff, runId }, settle);
 
     // Direct image ads: no Creative Director; the image model gets everything, then the QA Critic checks its picture
-    if (isDirectImageAd(format)) {
-      const res = await produceDirect(step, db, { businessId, planId, itemId, oneOff }, settle);
-      return res;
-    }
+    if (isDirectImageAd(format)) return produceDirect(step, db, { businessId, planId, itemId, oneOff, runId }, settle);
 
     // A reference video for this post is broken down scene by scene (once) before the brief
     const referenceId = format === "video" ? await step.run("reference-video", async () => (await getItem(db(), itemId)).reference_video_id ?? null) : null;
@@ -132,8 +137,8 @@ export const produceItem = inngest.createFunction(
       return { status: "ready" };
     }
 
-    const producer = taskFor(step, "producer", { businessId, planId, itemId, mediaId });
-    const qa2 = taskFor(step, "qa_critic", { businessId, planId, itemId, mediaId });
+    const producer = taskFor(step, "producer", { businessId, planId, itemId, mediaId, ...run });
+    const qa2 = taskFor(step, "qa_critic", { businessId, planId, itemId, mediaId, ...run });
     let videoState: VideoState | null = null;
     let fix: string | null = null;
     let redoScenes: number[] | null = null;
@@ -163,6 +168,7 @@ export const produceItem = inngest.createFunction(
       redoScenes = review.redoScenes.length ? review.redoScenes : null;
       if (round < MAX_REDOS) await step.run(`count-asset-redo-${round}`, () => updateItem(db(), itemId, { attempts: Math.min(3, round + 1) }));
     }
+    await step.run("delivered", () => markDelivered({ agent: "producer", businessId, planId, itemId, mediaId, ...run }, `The ${brief!.kind === "video" ? "video" : "design"} is made: the post's credits are used`));
 
     await step.run("sync-cost", () => syncCost(db(), mediaId));
     if (gate1Reason) await settle("needs_review", { reason: gate1Reason });

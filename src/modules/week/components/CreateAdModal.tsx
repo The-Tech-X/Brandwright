@@ -26,6 +26,7 @@ import { CreditAmount } from "@/components/kit/Credits";
 import { itemAction } from "@/core/credits/items";
 import { useCreditPrices } from "@/modules/insights/hooks/useInsights";
 import { DEFAULT_VIDEO_RESOLUTION, VideoQualityField } from "@/modules/library/components/create-content/VideoQualityField";
+import { SubjectPicker } from "@/modules/library/components/create-content/SubjectPicker";
 
 /** The formats, plus copying a video the owner likes */
 type Choice = Format | "copy";
@@ -72,6 +73,7 @@ export function CreateAdModal({ open, onOpenChange, onCreated }: { open: boolean
   const [idea, setIdea] = useState("");
   const [offeringId, setOfferingId] = useState(NONE);
   const [personaId, setPersonaId] = useState(NONE);
+  const [subjectId, setSubjectId] = useState("");
   const [style, setStyle] = useState(AUTO);
   const styles = useMemo(() => (copying ? [] : styleOptions(made)), [copying, made]);
   const [when, setWhen] = useState(tomorrow);
@@ -95,6 +97,7 @@ export function CreateAdModal({ open, onOpenChange, onCreated }: { open: boolean
       // A copied video takes everything but the product from the reference, except the changes asked for here
       idea,
       offeringId: offeringId === NONE ? null : offeringId,
+      subjectId: copying ? null : subjectId || null,
       personaId: copying || personaId === NONE ? null : personaId,
       slotAt,
       // A style that doesn't fit the format (after switching formats) falls back to the top pick
@@ -189,6 +192,7 @@ export function CreateAdModal({ open, onOpenChange, onCreated }: { open: boolean
                 options={[{ value: NONE, label: "None: about the brand" }, ...(offerings ?? []).map((o) => ({ value: o.id, label: o.name }))]}
               />
             </Field>
+            <SubjectPicker value={subjectId} onChange={setSubjectId} />
             <Field label="Speaks to" optional>
               <Select
                 value={personaId}

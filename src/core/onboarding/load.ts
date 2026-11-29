@@ -16,7 +16,7 @@ import {
 } from "./options";
 import { isStep } from "./steps";
 import type { ScanState } from "./scan";
-import type { OnboardingDraft, ProductDraft, ServiceDraft } from "./schemas";
+import type { OnboardingDraft, ProductDraft, ServiceDraft, SubjectDraft } from "./schemas";
 
 /** Raw answers kept in business_profile.onboarding, for fields with no column of their own. */
 export interface OnboardingRaw {
@@ -55,7 +55,7 @@ const pending = (row: { source_id: string | null; verified: boolean }) => !!row.
 
 /** Builds the full wizard draft from the database. One round of parallel queries. */
 export async function loadOnboarding(db: SupabaseClient): Promise<OnboardingDraft> {
-  const [profileRes, offeringsRes, offersRes, proofRes, assetsRes, datesRes, brandsRes, linksRes, kit] = await Promise.all([
+  const [profileRes, offeringsRes, offersRes, proofRes, assetsRes, datesRes, brandsRes, linksRes, subjectsRes, kit] = await Promise.all([
     db.from("business_profile").select("*").single(),
     db.from("offerings").select("*").order("priority", { ascending: false }).order("created_at"),
     db.from("offers").select("*").order("created_at"),
@@ -65,10 +65,11 @@ export async function loadOnboarding(db: SupabaseClient): Promise<OnboardingDraf
     db.from("competitors").select("*").eq("source", "client").order("created_at"),
     // Pasted links only (uploaded reference videos get a row without a link)
     db.from("brand_sources").select("id, url").eq("kind", "reference").not("url", "is", null).order("fetched_at"),
+    db.from("brand_subjects").select("*").order("is_hero", { ascending: false }).order("priority", { ascending: false }).order("created_at"),
     getKit(db),
   ]);
 
-  const firstError = [profileRes, offeringsRes, offersRes, proofRes, assetsRes, datesRes, brandsRes, linksRes].find((r) => r.error);
+  const firstError = [profileRes, offeringsRes, offersRes, proofRes, assetsRes, datesRes, brandsRes, linksRes, subjectsRes].find((r) => r.error);
   if (firstError?.error) throw firstError.error;
 
   const p = profileRes.data;
@@ -120,6 +121,21 @@ export async function loadOnboarding(db: SupabaseClient): Promise<OnboardingDraf
       ...(pending(o) ? { found: true } : {}),
     }));
 
+  // Brand subjects belong to the business, not to products or services: the same list rides in either step
+  const subjects: SubjectDraft[] = (subjectsRes.data ?? [])
+    .filter((s) => s.active || pending(s))
+    .map((s) => ({
+      id: s.id,
+      kind: s.kind,
+      name: s.name,
+      description: s.description ?? "",
+      highlights: s.highlights ?? [],
+      // Archived offerings drop out, so the step's own check never trips on one the client removed
+      offeringIds: (s.offering_ids ?? []).filter((id: string) => offerings.some((o) => o.id === id)),
+      isHero: s.is_hero,
+      ...(pending(s) ? { found: true } : {}),
+    }));
+
   const posting = (p.posting_prefs?.platforms ?? DEFAULT_POSTS) as Partial<Record<PostingPlatform, number>>;
   const links = p.cta_links ?? {};
   const step = raw.step && isStep(raw.step) ? raw.step : "website";
@@ -130,6 +146,7 @@ export async function loadOnboarding(db: SupabaseClient): Promise<OnboardingDraf
     scan: raw.scan ?? null,
     content: {
       businessType: p.business_type,
+      isPlace: !!p.is_place,
       goals: prefs.goals ?? (p.primary_goal ? [p.primary_goal] : []),
       mix: prefs.mix ?? null,
       postsPerWeek: Object.fromEntries(POSTING_PLATFORMS.map((pl) => [pl, posting[pl] ?? 0])) as Record<PostingPlatform, number>,
@@ -192,6 +209,7 @@ export async function loadOnboarding(db: SupabaseClient): Promise<OnboardingDraf
           ...(pending(r) ? { found: true } : {}),
         })),
       dates: (datesRes.data ?? []).map((d) => ({ id: d.id, name: d.name, date: d.date, kind: d.kind === "trend" ? "sale" : d.kind })),
+      subjects,
     },
     services: {
       services,
@@ -214,6 +232,7 @@ export async function loadOnboarding(db: SupabaseClient): Promise<OnboardingDraf
         .map((a) => ({ id: a.id, key: a.storage_key, kind: a.kind })),
       leadMagnetUrl: links.lead_magnet ?? "",
       faqs: raw.faqs ?? [],
+      subjects,
     },
   };
 }

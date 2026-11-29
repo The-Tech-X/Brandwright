@@ -5,6 +5,8 @@ import { contentRules, type ContentRules } from "@/core/content/prefs";
 import { hasTalkingFootage } from "@/core/brand/footage";
 import type { Format } from "@/core/creative/brief";
 import type { FunnelStage } from "@/core/plans/types";
+import { loadSubjects, type SubjectKind } from "@/core/brand/subjects";
+import { FOOTAGE_KINDS } from "@/agents/footage/watch";
 import { addDays, safeZone } from "@/lib/zoned-time";
 
 // Everything the Planner reads, loaded in one round of queries.
@@ -27,17 +29,21 @@ export interface PlannerContext {
   offerStack: { offeringId: string | null; name: string; role: string }[];
   pillars: { id: string; name: string; description: string | null; share: number; funnelStage: FunnelStage | null }[];
   personas: { id: string; name: string; summary: string | null; pains: string[] }[];
+  /** Active brand subjects (the place, collections, experiences, story), with how many of the client's photos and video moments show each */
+  subjects: { id: string; name: string; kind: SubjectKind; isHero: boolean; photos: number; moments: number }[];
   offerings: { id: string; name: string; kind: string; isHero: boolean; priority: number; price: number | null; currency: string | null }[];
   offers: { id: string; offeringId: string | null; title: string; startsAt: string | null; endsAt: string | null }[];
   events: { date: string; name: string; kind: string; relevance: number }[];
   learnings: { dimension: string; value: string; platform: string | null; score: number; sample: number; insight: string | null }[];
-  recent: { angle: string | null; offeringId: string | null; hookType: string | null; format: string }[];
+  recent: { angle: string | null; offeringId: string | null; subjectId: string | null; hookType: string | null; format: string }[];
 }
 
 export async function loadPlannerContext(db: SupabaseClient, weekStart: string): Promise<PlannerContext> {
   const bible = await approvedBible(db);
   const since = new Date(Date.now() - 21 * 86400_000).toISOString();
-  const [profile, pillars, personas, offerings, offers, events, learnings, recent] = await Promise.all([
+  const [subjects, assets, profile, pillars, personas, offerings, offers, events, learnings, recent] = await Promise.all([
+    loadSubjects(db),
+    db.from("brand_assets").select("subject_id, analysis").in("kind", FOOTAGE_KINDS),
     db.from("business_profile").select("*").single(),
     db.from("content_pillars").select("id, name, description, target_share, funnel_stage").eq("active", true),
     db.from("personas").select("id, name, summary, pains").eq("active", true),
@@ -45,9 +51,19 @@ export async function loadPlannerContext(db: SupabaseClient, weekStart: string):
     db.from("offers").select("id, offering_id, title, starts_at, ends_at").eq("active", true),
     db.from("calendar_events").select("date, name, kind, relevance").gte("date", addDays(weekStart, -3)).lte("date", addDays(weekStart, 10)).order("date"),
     db.from("learnings").select("dimension, value, platform, score, sample_size, insight").neq("dimension", "baseline"),
-    db.from("plan_items").select("angle, offering_id, hook_type, format").gte("slot_at", since),
+    db.from("plan_items").select("angle, offering_id, subject_id, hook_type, format").gte("slot_at", since),
   ]);
-  for (const r of [profile, pillars, personas, offerings, offers, events, learnings, recent]) if (r.error) throw r.error;
+  for (const r of [assets, profile, pillars, personas, offerings, offers, events, learnings, recent]) if (r.error) throw r.error;
+
+  // Real pictures per subject: photos linked to it, and video moments that show it
+  const photos = new Map<string, number>();
+  const moments = new Map<string, number>();
+  for (const a of assets.data ?? []) {
+    if (a.subject_id) photos.set(a.subject_id, (photos.get(a.subject_id) ?? 0) + 1);
+    for (const m of (a.analysis as { moments?: { subjectId?: string | null }[] } | null)?.moments ?? []) {
+      if (m.subjectId) moments.set(m.subjectId, (moments.get(m.subjectId) ?? 0) + 1);
+    }
+  }
 
   const p = profile.data;
   const c = bible.content ?? {};
@@ -67,6 +83,7 @@ export async function loadPlannerContext(db: SupabaseClient, weekStart: string):
     offerStack: (c.offer_stack ?? []).filter((o: any) => !o.pending).map((o: any) => ({ offeringId: o.offeringId, name: o.name, role: o.role })),
     pillars: (pillars.data ?? []).map((x) => ({ id: x.id, name: x.name, description: x.description, share: Number(x.target_share), funnelStage: x.funnel_stage })),
     personas: (personas.data ?? []).map((x) => ({ id: x.id, name: x.name, summary: x.summary, pains: (x.pains ?? []).slice(0, 3) })),
+    subjects: subjects.map((s) => ({ id: s.id, name: s.name, kind: s.kind, isHero: s.isHero, photos: photos.get(s.id) ?? 0, moments: moments.get(s.id) ?? 0 })),
     offerings: (offerings.data ?? []).map((x) => ({ id: x.id, name: x.name, kind: x.kind, isHero: x.is_hero, priority: x.priority, price: x.price, currency: x.currency })),
     offers: (offers.data ?? []).map((x) => ({ id: x.id, offeringId: x.offering_id, title: x.title, startsAt: x.starts_at, endsAt: x.ends_at })),
     events: (events.data ?? []).map((x) => ({ date: x.date, name: x.name, kind: x.kind, relevance: x.relevance })),
@@ -78,7 +95,7 @@ export async function loadPlannerContext(db: SupabaseClient, weekStart: string):
       sample: x.sample_size ?? 0,
       insight: x.insight,
     })),
-    recent: (recent.data ?? []).map((x) => ({ angle: x.angle, offeringId: x.offering_id, hookType: x.hook_type, format: x.format })),
+    recent: (recent.data ?? []).map((x) => ({ angle: x.angle, offeringId: x.offering_id, subjectId: x.subject_id, hookType: x.hook_type, format: x.format })),
   };
 }
 

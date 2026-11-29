@@ -6,7 +6,9 @@ import type {
   ProductDraft,
   ReviewDraft,
   ServiceDraft,
+  SubjectDraft,
 } from "@/core/onboarding/schemas";
+import type { SubjectKind } from "@/core/brand/subjects";
 
 // New list items. Ids are made here so offers and reviews can point at unsaved products.
 const id = () => crypto.randomUUID();
@@ -44,3 +46,5 @@ export const newService = (currency: string): ServiceDraft => ({
 export const newCaseStudy = (): CaseStudyDraft => ({ id: id(), client: "", result: "", photos: [] });
 export const newCredential = (): CredentialDraft => ({ id: id(), kind: "certification", content: "" });
 export const newCompetitor = () => ({ id: id(), name: "", link: "" });
+
+export const newSubject = (kind: SubjectKind = "space"): SubjectDraft => ({ id: id(), kind, name: "", description: "", highlights: [], offeringIds: [], isHero: false });

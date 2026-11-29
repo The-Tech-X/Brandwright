@@ -18,6 +18,7 @@ import { monthlyRefresh, monthlyRefreshCron } from "./monthly-refresh";
 import { monthlyFees, monthlyFeesCron } from "./monthly-fees";
 import { applyPause } from "./apply-pause";
 import { watchFootage } from "./watch-footage";
+import { suggestSubjectsJob } from "./suggest-subjects";
 
 export const functions = [
   // Manual create and publish
@@ -32,6 +33,7 @@ export const functions = [
   websiteAnalyst,
   visualIdentityAnalyst,
   watchFootage,
+  suggestSubjectsJob,
   socialMarketAnalyst,
   brandStrategist,
   // Weekly loop (agents 5–9)

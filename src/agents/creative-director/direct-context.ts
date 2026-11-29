@@ -2,6 +2,7 @@ import { platformMeta } from "@/config/platforms";
 import { CTA_LINK_KEY, ctaWords, peopleRule } from "@/core/content/prefs";
 import { isImageStyle, styleBrief } from "@/core/content/styles";
 import { briefSchema, type Brief, type CtaLink } from "@/core/creative/brief";
+import { SUBJECT_KIND_LABELS, type SubjectKind } from "@/core/brand/subjects";
 import type { CreativeContext } from "./context";
 
 // "Direct" image ads (the mode in config/image-ads.ts): no Creative Director. Everything the Creative Director
@@ -38,12 +39,52 @@ const MAX_RANGE = 12;
 /**
  * The photos sent with a direct image or video: the product's own; for a post about the brand, the
  * brand's photos and each product's in turn (the context's order); a product with no photo of its own
- * gets a couple of the brand's own (never another product's, which would pull it into the picture).
+ * gets a couple of the brand's own (never another product's, which would pull it into the picture). A post about a
+ * brand subject gets the photos that show it first, then the rest in the same order.
  */
 export function directPhotos(ctx: CreativeContext, max: number): CreativeContext["assets"] {
+  const s = ctx.subject;
+  // The subject's own photos, its hero photos first, then the best
+  const own = s ? ctx.assets.filter((a) => a.subjectId === s.id).sort((x, y) => Number(!!y.look?.hero) - Number(!!x.look?.hero) || (y.look?.quality ?? 3) - (x.look?.quality ?? 3)) : [];
+  if (!ctx.offering && s) {
+    const rest = ctx.assets.filter((a) => a.subjectId !== s.id);
+    // A place is only ever its own photos: another place's photo would become its interior. With none, no place photo goes
+    if (s.kind === "space") return (own.length ? own : rest.filter((a) => a.kind !== "location")).slice(0, max);
+    // A collection's items look like their real photos
+    const items = s.kind === "collection" ? rest.filter((a) => a.offeringId && s.offeringIds.includes(a.offeringId)) : [];
+    return [...own, ...items, ...rest.filter((a) => !items.includes(a))].slice(0, max);
+  }
   if (!ctx.offering) return ctx.assets.slice(0, max);
-  const own = ctx.assets.filter((a) => a.offeringId === ctx.offering!.id);
-  return own.length ? own.slice(0, max) : ctx.assets.filter((a) => !a.offeringId).slice(0, 2);
+  const product = ctx.assets.filter((a) => a.offeringId === ctx.offering!.id);
+  // A product with a brand subject: its photos lead, then the subject's own (the product on the real rooftop)
+  if (product.length) return [...product, ...own.filter((a) => !product.includes(a))].slice(0, max);
+  return [...own, ...ctx.assets.filter((a) => !a.offeringId && !own.includes(a))].slice(0, own.length ? max : 2);
+}
+
+/**
+ * How the image model treats the post's brand subject, by its kind: a place starts from its real photos and is never
+ * invented; a collection keeps each item as in its photo; an experience or a story is staged freely around what's real.
+ */
+export function subjectImageRule(kind: SubjectKind, ownPhotos: number): string {
+  if (kind === "space")
+    return ownPhotos
+      ? "- The place (BRAND SUBJECT): start from its real photos attached: the same room, layout, materials, colours, furniture, windows and view. Relight it, recompose it and bring it to life with people, light and the moment, but never invent a room, a view, a feature or a sign it doesn't have."
+      : "- The place (BRAND SUBJECT): there is no photo of it, so don't show the room or the building (never a made-up interior). Carry its spirit through a close detail, people, hands, a cup or the light, nothing that could contradict the real place.";
+  if (kind === "collection")
+    return "- The collection (BRAND SUBJECT): show its items together as one family, each looking exactly like its real photo; the setting, styling and light around them are yours.";
+  if (kind === "experience")
+    return "- The experience (BRAND SUBJECT): show the moment of living it. Anything real that's attached (the place, the team, the items) looks as in its photos; the people, light and styling are yours, but nothing about how or where it happens is invented.";
+  return "- The story (BRAND SUBJECT): tell it in one picture that carries its feeling. Any real place or person shown looks as in its photos; the facts of the story come only from the details.";
+}
+
+/** What the post's brand subject is, from the client's own words (the Creative Director's book uses it too). */
+export function subjectLines(s: NonNullable<CreativeContext["subject"]>): string[] {
+  return [
+    `BRAND SUBJECT (what this post is about): ${s.name} (${SUBJECT_KIND_LABELS[s.kind].label.toLowerCase()}: ${SUBJECT_KIND_LABELS[s.kind].description.toLowerCase()})`,
+    ...(s.description ? [s.description] : []),
+    ...list("What makes it special", s.highlights),
+    ...list("Includes", s.offerings),
+  ];
 }
 
 /** The business, the post and the research as plain text: the same information the Creative Director gets. */
@@ -57,6 +98,7 @@ export function directContext(ctx: CreativeContext, colours: DirectColours | nul
   if (ctx.business.goals.length) lines.push(`Goals, in order: ${ctx.business.goals.join(", then ")}`);
   if (b.positioning) lines.push(`Positioning: ${b.positioning}`);
   if (b.valueProp) lines.push(`Value proposition: ${b.valueProp}`);
+  if (b.brandStory) lines.push(`Brand story: ${b.brandStory}`);
 
   lines.push("", "VOICE", `Tone sliders: ${ctx.business.tone}`);
   if (b.tone) lines.push(`Tone: ${b.tone}`);
@@ -82,7 +124,8 @@ export function directContext(ctx: CreativeContext, colours: DirectColours | nul
 
   lines.push("", "THIS POST", `Platforms: ${it.platforms.map((p) => platformMeta(p).label).join(", ")}`, `Angle: ${it.angle ?? "brand post"}`);
   if (it.objective) lines.push(`What it should do: ${it.objective}`);
-  if (!ctx.offering) lines.push(`Product: none picked, so no single product or service is the star of this post${ctx.range.length ? "; where it shows what the business sells, it shows the range (WHAT THE BUSINESS SELLS)" : ""}`);
+  if (!ctx.offering && ctx.subject) lines.push("Product: none picked; this post is about the brand subject below (BRAND SUBJECT)");
+  else if (!ctx.offering) lines.push(`Product: none picked, so no single product or service is the star of this post${ctx.range.length ? "; where it shows what the business sells, it shows the range (WHAT THE BUSINESS SELLS)" : ""}`);
   if (it.ad_objective) lines.push(`Objective: ${it.ad_objective}`);
   if (it.desire) lines.push(`Desire: ${it.desire}`);
   if (it.awareness_level) lines.push(`Audience awareness: ${it.awareness_level}`);
@@ -95,6 +138,8 @@ export function directContext(ctx: CreativeContext, colours: DirectColours | nul
     const p = ctx.persona;
     lines.push("", `AUDIENCE: ${p.name}`, ...(p.summary ? [p.summary] : []), ...list("Pains", p.pains), ...list("Desires", p.desires), ...list("Objections", p.objections), ...list("Buying triggers", p.triggers), ...list("Words they use", p.phrases));
   }
+
+  if (ctx.subject) lines.push("", ...subjectLines(ctx.subject));
 
   if (!ctx.offering && ctx.range.length) {
     const shown = ctx.range.slice(0, MAX_RANGE);
@@ -178,8 +223,8 @@ const MAX_PROMPT = 12_000;
 /** The research labels the Brand Bible keeps for itself: "(sources: ["A2", "O1"])" means nothing to a picture */
 const withoutSources = (text: string) => text.replace(/\s*\(sources: \[[^\]]*\]\)/g, "");
 
-export function directPrompt(context: string, logo: boolean): string {
-  const text = withoutSources(`${directRequest(logo)}\n\n${context}`);
+export function directPrompt(context: string, logo: boolean, subjectRule: string | null = null): string {
+  const text = withoutSources(`${directRequest(logo)}${subjectRule ? `\n${subjectRule}` : ""}\n\n${context}`);
   return text.length > MAX_PROMPT ? `${text.slice(0, MAX_PROMPT).trimEnd()}…` : text;
 }
 

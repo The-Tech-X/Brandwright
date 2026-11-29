@@ -52,6 +52,8 @@ export interface MakeAdInput {
   format: "static" | "video";
   idea: string;
   offeringId?: string | null;
+  /** A brand subject the ad is about */
+  subjectId?: string | null;
   /** A content style id; null = the client's top pick */
   style?: string | null;
   /** A video to copy with this product (videos only); everything else comes from it */

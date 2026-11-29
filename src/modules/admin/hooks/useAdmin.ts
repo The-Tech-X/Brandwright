@@ -5,6 +5,7 @@ import { apiFetch } from "@/lib/api-client";
 import type { AdminBusiness, AdminBusinessDetail } from "@/core/admin/businesses";
 import type { AdminDashboard, TopupRow, UsageView } from "@/core/admin/overview";
 import type { CreditPrice } from "@/core/credits/prices";
+import type { VideoQualityView } from "@/core/admin/video-quality";
 
 // The admin panel's data. Every change refreshes everything under "admin", so lists and totals stay right.
 
@@ -29,6 +30,10 @@ export function useAdminTopups(month: string) {
     queryKey: ["admin", "topups", month],
     queryFn: () => apiFetch(`/api/admin/topups?month=${month}`),
   });
+}
+
+export function useAdminVideoQuality(days: number) {
+  return useQuery<VideoQualityView>({ queryKey: ["admin", "video-quality", days], queryFn: () => apiFetch(`/api/admin/video-quality?days=${days}`) });
 }
 
 export function useAdminPrices() {

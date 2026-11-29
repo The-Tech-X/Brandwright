@@ -9,7 +9,7 @@ import type { Claim } from "@/core/brand/bible";
 import { cn } from "@/lib/utils";
 import { useSources } from "../../hooks/useBible";
 
-const KIND_LABEL = { passage: "Website or posts", answer: "Your answer", offering: "Offering", proof: "Proof", kit: "Brand kit", client: "You" } as const;
+const KIND_LABEL = { passage: "Website or posts", answer: "Your answer", offering: "Offering", subject: "Brand subject", proof: "Proof", kit: "Brand kit", client: "You" } as const;
 
 /** The passages and answers behind a statement. */
 export function SourcesDialog({ refs, onClose }: { refs: string[] | null; onClose: () => void }) {

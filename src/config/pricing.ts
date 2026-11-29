@@ -19,6 +19,8 @@ export const PRICING = {
     videoPerSecond: 0.03,
     /** Seedance 2.5, per second of video, with text and images only (kie.ai/seedance-2-5) */
     seedance25PerSecond: { "480p": 0.14, "720p": 0.315, "1080p": 0.79 },
+    /** Seedance 2.5 with reference videos: a lower rate, but on the reference seconds plus the video's own */
+    seedance25WithVideoPerSecond: { "480p": 0.085, "720p": 0.19, "1080p": 0.475 },
   },
   firecrawl: { perPage: 0.001 },
   // Freelance pack: $47 for 25,000 credits

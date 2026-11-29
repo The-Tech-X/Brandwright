@@ -34,7 +34,7 @@ export const watchFootage = inngest.createFunction(
           summary: (a) => (a ? `Watched your new video: ${a.moments.length} usable moments` : "Couldn't read your new video"),
         },
         async (track) => {
-          const res = await watchVideo(db(), video, work.business);
+          const res = await watchVideo(db(), video, work.business, businessId);
           if (res.usage) track(res.usage);
           return res.analysis;
         }

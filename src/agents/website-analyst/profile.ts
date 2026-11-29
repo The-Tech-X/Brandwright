@@ -58,6 +58,8 @@ export async function fillProfile(db: SupabaseClient, f: ProfileFacts): Promise<
   // Basics needs at least 20 characters
   set("description", "description", f.description && f.description.length >= 20 ? f.description : null);
   set("business_type", "businessType", f.businessType);
+  // A place is part of the same answer ("What do you sell?"), so only while that is unanswered
+  set("is_place", "isPlace", f.isPlace === true ? true : null, empty(p.business_type));
   set("countries", "countries", f.countries);
   set("cities", "cities", f.cities);
   set("language", "language", f.language, !basicsSaved);

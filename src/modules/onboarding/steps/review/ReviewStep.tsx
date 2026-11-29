@@ -12,6 +12,7 @@ import { POSTING_LABELS, STEP_META } from "../../config";
 import { BasicsReview } from "./BasicsReview";
 import { ProductsReview } from "./ProductsReview";
 import { ServicesReview } from "./ServicesReview";
+import { SubjectsReview } from "./SubjectsReview";
 import { ContentReview } from "./ContentReview";
 import { AccountsReview } from "./AccountsReview";
 import { button, sectionTitle } from "@/components/kit/styles";
@@ -60,6 +61,7 @@ export function ReviewStep() {
       <ContentReview />
       <BasicsReview />
       {isService ? <ServicesReview /> : <ProductsReview />}
+      <SubjectsReview />
       <AccountsReview />
 
       <section className="flex flex-col gap-2.5 rounded-ob-lg bg-ob-dark p-6 text-ob-on-dark">

@@ -66,6 +66,12 @@ export const STORYLINES: Record<VideoStyle, Storyline> = {
   bts: { shape: "How the product is made or the work is done, and the finished result. Music and short lines.", prefer: "footage", progressBar: false },
   ba: { shape: "A transformation: how it was before and how it is after.", prefer: "photos", progressBar: false },
   slides: { shape: "A slideshow of still pictures of the product, each with gentle motion and a short line. Music carries it.", prefer: "any", progressBar: false },
+  // Brand-subject styles are made in direct mode (prompts/agents/video-direct.ts); these keep the scenes pipeline working if one reaches it
+  film: { shape: "Who the brand is and what it feels like to be part of it, told in pictures, music and a few lines.", prefer: "footage", progressBar: false },
+  atmosphere: { shape: "The business's own place and its mood, its light and details, carried by music.", prefer: "footage", progressBar: false },
+  walkthrough: { shape: "Moving through the business's real place, from arriving to its best moment.", prefer: "footage", progressBar: false },
+  ritual: { shape: "The craft up close: the motions of making or giving it, with natural sound and soft music.", prefer: "footage", progressBar: false },
+  collection: { shape: "The range together: each item its own moment, ending on the whole set. Music carries it.", prefer: "photos", progressBar: false },
 };
 
 export const TRANSITION_INTENTS = ["cut", "smooth", "energetic", "reveal"] as const satisfies readonly TransitionIntent[];

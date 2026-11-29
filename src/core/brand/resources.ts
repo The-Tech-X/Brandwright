@@ -1,10 +1,12 @@
 import { z } from "zod";
+import { SUBJECT_KIND_LABELS, SUBJECT_KINDS } from "./subjects";
 
 // Every editable list in the Brand Hub, defined once. The API builds its checks from these
 // fields and the screens build their forms and lists from them. Brand rows with an `active`
 // column are archived, never deleted.
 
-export type FieldType = "text" | "textarea" | "url" | "number" | "percent" | "select" | "lines" | "switch" | "date" | "offering";
+/** `offering`: one product or service; `offerings`: several (an id list); `subject`: one brand subject */
+export type FieldType = "text" | "textarea" | "url" | "number" | "percent" | "select" | "lines" | "switch" | "date" | "offering" | "offerings" | "subject";
 
 export interface FieldDef {
   key: string;
@@ -64,6 +66,26 @@ export const RESOURCES = {
       { key: "objections", label: "Objections customers raise", type: "lines" },
       { key: "audience", label: "Who it's for", type: "textarea" },
       { key: "is_hero", label: "Hero (promote most)", type: "switch", inList: true },
+    ],
+  },
+  subjects: {
+    table: "brand_subjects",
+    noun: "brand subject",
+    titleKey: "name",
+    archive: true,
+    verify: true,
+    order: [
+      { column: "is_hero", ascending: false },
+      { column: "priority", ascending: false },
+      { column: "created_at", ascending: true },
+    ],
+    fields: [
+      { key: "name", label: "Name", type: "text", required: true, placeholder: "e.g. The rooftop terrace" },
+      { key: "kind", label: "What it is", type: "select", required: true, inList: true, options: SUBJECT_KINDS.map((k) => ({ value: k, label: SUBJECT_KIND_LABELS[k].label })) },
+      { key: "description", label: "Description", type: "textarea", inList: true },
+      { key: "highlights", label: "What makes it special", type: "lines" },
+      { key: "offering_ids", label: "Products or services in it", type: "offerings", placeholder: "None" },
+      { key: "is_hero", label: "Feature most", type: "switch", inList: true },
     ],
   },
   offers: {
@@ -174,6 +196,7 @@ export const RESOURCES = {
         ]),
       },
       { key: "offering_id", label: "Offering", type: "offering", placeholder: "None" },
+      { key: "subject_id", label: "Brand subject", type: "subject", placeholder: "None" },
       { key: "tags", label: "Tags", type: "lines" },
     ],
   },
@@ -219,7 +242,10 @@ function fieldSchema(field: FieldDef): z.ZodTypeAny {
         .regex(/^\d{4}-\d{2}-\d{2}$/, "Pick a date")
         .nullable();
     case "offering":
+    case "subject":
       return z.string().uuid().nullable();
+    case "offerings":
+      return z.array(z.string().uuid()).max(30);
   }
 }
 

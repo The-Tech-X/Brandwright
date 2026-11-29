@@ -22,27 +22,43 @@ import { upload } from "@/providers/storage/r2";
 import type { ReferenceVideo } from "@/prompts/agents/reference-video";
 import { DIRECT_VIDEO_SYSTEM, directVideoPrompt, directVideoSchema } from "@/prompts/agents/video-direct";
 import { logUsage, taskFor } from "./task";
+import { directorPath, recentVideoConcepts, writeTreatment, type DirectedVideo } from "@/agents/creative-director/treatment";
+import { cutReferenceClips } from "@/agents/producer/reference-clips";
+import { checkDirectedVideo } from "@/agents/qa-critic/video-check";
+import { loadDriftLessons } from "@/core/creative/video-qa";
+
+/** What the prompt step hands the video step: the single call's or the director's */
+type Written = DirectedVideo & { music?: { similar: boolean; why: string } | null };
 
 // Direct video (config/video-direct.ts): two steps. OpenAI writes one detailed prompt from everything the business,
 // the post and the owner's choices are; Seedance 2.5 on Kie makes the finished video from it in one go, with the
 // real product photos (and the logo, when the owner wants it) as reference images. Its video is final: no scenes,
-// no Remotion, no worker, no QA.
+// no Remotion, no worker. A video about a brand subject is directed instead (creative-director/treatment.ts):
+// treatment, critic, a compact prompt, the subject's real photos, stills and clips, and a quality check afterwards
+// that never re-renders.
 
 export async function produceDirectVideo(
   step: Step,
   db: () => SupabaseClient,
-  scope: { businessId: string; planId: string; itemId: string; oneOff: boolean },
+  scope: { businessId: string; planId: string; itemId: string; oneOff: boolean; runId: string },
   settle: (status: "ready") => Promise<unknown>
 ): Promise<{ status: "ready" }> {
   const { businessId, planId, itemId, oneOff } = scope;
-  const cd = taskFor(step, "creative_director", { businessId, planId, itemId });
+  // produce-item checked every limit before this run; its steps don't stop on them, so a sent video is always kept
+  const run = { inngestRunId: scope.runId, checked: true };
+  const cd = taskFor(step, "creative_director", { businessId, planId, itemId, ...run });
 
   // "Copy a video": the reference is broken down scene by scene first (once)
   const referenceId = await step.run("direct-video-reference", async () => (await getItem(db(), itemId)).reference_video_id ?? null);
   if (referenceId) await studyReference(cd, db, referenceId);
 
+  // A video about an active brand subject (not a copy) is directed; products and services keep the single call
+  const directed = !referenceId && (await step.run("direct-video-path", () => directorPath(db(), itemId)));
+
   // 1. One prompt for the video model, written from the whole context
-  const written = await cd(
+  const written: Written = directed
+    ? await writeTreatment(cd, db, itemId, await step.run("director-lessons", () => loadDriftLessons(db())))
+    : await cd(
     "direct-video-prompt",
     async (track) => {
       const { ctx, usage } = await loadCreativeContext(db(), itemId);
@@ -61,11 +77,7 @@ export async function produceDirectVideo(
       const colours = { primary: theme.primary.bg, accent: theme.accent.bg, heading: theme.fonts.heading, body: theme.fonts.body };
       const platforms = ctx.item.platforms.map((p) => ({ key: p, label: platformMeta(p).label, captionMax: platformMeta(p).captionMaxLength }));
       // The brand's recent videos, so this one is clearly different
-      const { data: recentRows } = await db().from("plan_items").select("angle, brief").eq("format", "video").neq("id", itemId).order("created_at", { ascending: false }).limit(8);
-      const recent = (recentRows ?? [])
-        .map((r) => (r.brief as { videoConcept?: string } | null)?.videoConcept || (r.angle ?? "").split("\n")[0])
-        .filter((t): t is string => !!t)
-        .map((t) => t.replace(/\s+/g, " ").slice(0, 300));
+      const recent = await recentVideoConcepts(db(), itemId);
       const res = await ai.structured(
         directVideoSchema,
         directVideoPrompt({
@@ -101,7 +113,7 @@ export async function produceDirectVideo(
       await updateItem(db(), itemId, { brief, captions, hook_text: v.hook, status: "briefed", error: null });
       // Copy a video: whether the writer made music like the reference's or new music, and why (its track is never used)
       const music = ctx.reference ? { similar: v.music === "similar", why: v.musicWhy } : null;
-      return { brief, prompt: v.videoPrompt, durationSec: v.durationSec, refs: images.map((i) => i.url), logo: !!logo, music };
+      return { brief, prompt: v.videoPrompt, durationSec: v.durationSec, refs: images.map((i) => i.url), logo: !!logo, music, clips: [], clipSec: 0 };
     },
     (r) =>
       `Wrote the video prompt: ${r.durationSec} seconds, ${r.prompt.length} characters, ${r.refs.length} reference image${r.refs.length === 1 ? "" : "s"}${r.logo ? " (with the logo)" : ""}` +
@@ -123,6 +135,7 @@ export async function produceDirectVideo(
         use_logo: written.logo,
         plan_item_id: itemId,
         offering_id: item.offering_id,
+        subject_id: item.subject_id ?? null,
         creative_spec: written.brief,
       })
       .select("id")
@@ -131,7 +144,16 @@ export async function produceDirectVideo(
     await updateItem(db(), itemId, { selected_media_id: data.id, status: "producing" });
     return data.id as string;
   });
-  const producer = taskFor(step, "producer", { businessId, planId, itemId, mediaId });
+  const producer = taskFor(step, "producer", { businessId, planId, itemId, mediaId, ...run });
+
+  // The director's real clips, cut by our ffmpeg (a clip that can't be cut is left out, never the video)
+  const clips = written.clips.length
+    ? await producer(
+        "direct-video-clips",
+        () => cutReferenceClips(businessId, mediaId, written.clips),
+        (r) => `Cut ${r.urls.length} real clip${r.urls.length === 1 ? "" : "s"} of your videos (${r.seconds} s)${r.skipped.length ? `; left out ${r.skipped.join("; ")}` : ""}`
+      )
+    : { urls: [], seconds: 0, skipped: [] };
 
   // 2. One request to Seedance 2.5: the prompt and the reference images. It makes all the sound itself (voices, new
   // music, effects); no audio is ever attached, so no one else's music is used.
@@ -142,6 +164,8 @@ export async function produceDirectVideo(
       for (const [i, url] of written.refs.entries()) refs.push(await fitReference(url, workKey(businessId, mediaId, `ref-${i + 1}.jpg`)));
       const res = await ai.videoFull(written.prompt, {
         referenceImageUrls: refs,
+        referenceVideoUrls: clips.urls,
+        referenceVideoSec: clips.seconds,
         durationSec: written.durationSec,
         aspectRatio: DIRECT_VIDEO.aspectRatio,
         resolution,
@@ -149,16 +173,18 @@ export async function produceDirectVideo(
       // The cost is logged once the video is made: a failed job is free
       return { taskId: res.data, usage: res.usage, refs: refs.length };
     },
-    (r) => `Sent the prompt and ${r.refs} reference image${r.refs === 1 ? "" : "s"} to Seedance 2.5 (${written.durationSec} seconds, ${resolution})`
+    (r) =>
+      `Sent the prompt and ${r.refs} reference image${r.refs === 1 ? "" : "s"}${clips.urls.length ? ` and ${clips.urls.length} real clip${clips.urls.length === 1 ? "" : "s"}` : ""} to Seedance 2.5 (${written.durationSec} seconds, ${resolution})`
   );
 
   const made = await waitForVideo(step, planId, "direct-video", started.taskId);
   if ("fail" in made) throw new NonRetriableError(made.fail);
   const videoUrl = made.url;
-  await step.run("direct-video-cost", () => logUsage({ agent: "producer", businessId, planId, itemId, mediaId }, started.usage, "Seedance 2.5 made the video"));
+  // The video exists and is paid for: from here its credits are used, even if saving it fails
+  await step.run("direct-video-cost", () => logUsage({ agent: "producer", businessId, planId, itemId, mediaId, ...run }, started.usage, "Seedance 2.5 made the video", true));
 
   // 3. Its video is the final post
-  await producer(
+  const keptKey = await producer(
     "direct-video-keep",
     async () => {
       const key = mediaKey(businessId, mediaId, finalName(ratioName(DIRECT_VIDEO.aspectRatio), 0, "mp4"));
@@ -177,6 +203,12 @@ export async function produceDirectVideo(
   await step.run("sync-cost", () => syncCost(db(), mediaId));
   await settle("ready");
   await step.sendEvent("settled", { name: "plan-item/settled", data: { businessId, itemId, planId, oneOff } });
+
+  // A directed video is checked against its treatment once it is ready: a report for the next video, never a remake
+  if (directed) {
+    const qa = taskFor(step, "qa_critic", { businessId, planId, itemId, mediaId, ...run });
+    if (await checkDirectedVideo(qa, db, mediaId, publicUrl(keptKey), written.brief as Parameters<typeof checkDirectedVideo>[4])) await step.run("sync-cost-check", () => syncCost(db(), mediaId));
+  }
   return { status: "ready" };
 }
 

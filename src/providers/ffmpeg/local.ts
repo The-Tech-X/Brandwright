@@ -8,6 +8,7 @@ import { pipeline } from "node:stream/promises";
 import type { ReadableStream as WebReadableStream } from "node:stream/web";
 import ffmpegPath from "ffmpeg-static";
 import { LIMITS } from "@/config/limits";
+import { REFERENCE_VIDEO } from "@/config/video-direct";
 import { AppError } from "@/core/errors";
 import { cleanReason } from "@/core/error-text";
 import { request, shortUrl, statusError } from "@/providers/http";
@@ -59,7 +60,7 @@ function run(args: string[], what: string, opts: { okExit?: boolean; timeoutMs?:
 }
 
 /** Length, size and whether there is a sound track, from ffmpeg's own description of the file. */
-async function probe(file: string, what: string): Promise<VideoInfo> {
+export async function probeVideo(file: string, what: string): Promise<VideoInfo> {
   // With no output ffmpeg describes the input and exits 1: that's expected here
   const { log } = await run(["-i", file], what, { okExit: true, timeoutMs: 30_000 });
   const d = log.match(/Duration:\s*(\d+):(\d+):(\d+(?:\.\d+)?)/);
@@ -93,7 +94,7 @@ export async function withVideo<T>(url: string, what: string, work: (video: Loca
       if (seen > LIMITS.watchVideoMaxBytes) counted.destroy(new AppError(`The video at ${shortUrl(url)} is over ${Math.round(LIMITS.watchVideoMaxBytes / 1048576)} MB, the most that can be watched.`, "INVALID_INPUT", false));
     });
     await pipeline(counted, createWriteStream(file));
-    return await work({ file, info: await probe(file, what) });
+    return await work({ file, info: await probeVideo(file, what) });
   } finally {
     await rm(dir, { recursive: true, force: true }).catch(() => undefined);
   }
@@ -110,6 +111,32 @@ export async function framesEvery(file: string, gap: number, max: number, width:
     const names = (await readdir(dir)).filter((n) => n.endsWith(".jpg")).sort();
     if (!names.length) throw new AppError(`${SERVICE} (${what}) found no pictures in the video.`, "INVALID_INPUT", false);
     return Promise.all(names.map((n) => readFile(path.join(dir, n))));
+  } finally {
+    await rm(dir, { recursive: true, force: true }).catch(() => undefined);
+  }
+}
+
+/** One frame at `sec` seconds, as a JPEG `width` pixels wide (a still of a video moment). */
+export async function frameAt(file: string, sec: number, width: number, what: string): Promise<Buffer> {
+  const { out } = await run(["-ss", String(Math.max(0, sec)), "-i", file, "-an", "-frames:v", "1", "-vf", `scale=${width}:-2`, "-q:v", "2", "-f", "image2", "-c:v", "mjpeg", "pipe:1"], what);
+  if (!out.length) throw new AppError(`${SERVICE} (${what}) found no picture at ${sec} s in the video.`, "INVALID_INPUT", false);
+  return out;
+}
+
+/**
+ * The stretch from `start` to `end` as a reference clip for the video model (config/video-direct.ts REFERENCE_VIDEO):
+ * H.264 MP4 at a steady frame rate, no sound, at `size` (creative/video/reference-clip.ts), kept within Kie's clip
+ * lengths. Seeking before the input jumps straight to the start instead of decoding everything before it.
+ */
+export async function trimClip(file: string, start: number, end: number, size: { width: number; height: number }, what: string): Promise<Buffer> {
+  const length = Math.min(REFERENCE_VIDEO.maxClipSec, Math.max(REFERENCE_VIDEO.minClipSec, end - start));
+  const dir = await mkdtemp(path.join(path.dirname(file), "clip-"));
+  try {
+    // MP4 needs a seekable file to put its index first (+faststart), so it is written to disk, not a pipe
+    const out = path.join(dir, "clip.mp4");
+    const fit = `scale=${size.width}:${size.height}:force_original_aspect_ratio=increase,crop=${size.width}:${size.height},fps=${REFERENCE_VIDEO.fps}`;
+    await run(["-ss", String(Math.max(0, start)), "-i", file, "-t", String(length), "-an", "-vf", fit, "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p", "-movflags", "+faststart", out], what, { timeoutMs: 120_000 });
+    return await readFile(out);
   } finally {
     await rm(dir, { recursive: true, force: true }).catch(() => undefined);
   }

@@ -17,12 +17,14 @@ import { newService } from "../../lib/factories";
 import { ServiceCard } from "./ServiceCard";
 import { CaseStudiesSection } from "./CaseStudiesSection";
 import { CredentialsSection } from "./CredentialsSection";
+import { SubjectsSection } from "../subjects/SubjectsSection";
 
 type PhotoKind = TeamPhotoDraft["kind"];
 
 export function ServicesStep() {
   const { value: v, update, addItem } = useSlice("services");
   const currency = useOnboarding((s) => s.draft.basics.currency);
+  const isPlace = useOnboarding((s) => s.draft.content.isPlace);
   const { waiting, skip } = useScanWait();
   const found = v.services.filter((s) => s.found).length;
   const set = (patch: Partial<typeof v>) => update("services", patch);
@@ -45,6 +47,7 @@ export function ServicesStep() {
 
   return (
     <StepLayout step="business" title={SERVICES_META.title} lead={SERVICES_META.lead}>
+      {isPlace && <SubjectsSection slice="services" />}
       <Section title="Your services" path="services" badge={found ? <FromSiteBadge /> : undefined}>
         {found > 0 && (
           <Alert tone="success">
@@ -112,6 +115,7 @@ export function ServicesStep() {
           placeholder={(i) => (i === 0 ? "e.g. How long does installation take?" : "Another common question")}
         />
       </Section>
+      {!isPlace && <SubjectsSection slice="services" />}
     </StepLayout>
   );
 }

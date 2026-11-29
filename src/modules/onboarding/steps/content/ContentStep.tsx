@@ -10,7 +10,7 @@ import { ScanFailed } from "../../components/ScanWait";
 import { Field } from "../../components/form/Field";
 import { StepLayout } from "../../components/shell/StepLayout";
 import { useOnboarding, useSlice } from "../../store/OnboardingStoreProvider";
-import { BUSINESS_TYPE_OPTIONS, GOAL_OPTIONS, MUSIC_OPTIONS, STEP_META } from "../../config";
+import { GOAL_OPTIONS, MUSIC_OPTIONS, PLACE_PAYS_OPTIONS, SELL_OPTIONS, STEP_META, type SellChoice } from "../../config";
 import { LOGO_OPTIONS, MIX_OPTIONS, PEOPLE_OPTIONS } from "./labels";
 import { PostingPlan } from "./PostingPlan";
 import { StylePicker } from "./StylePicker";
@@ -40,8 +40,18 @@ export function ContentStep() {
         badge={typeFromSite && v.businessType ? <FromSiteBadge /> : undefined}
       >
         <Field path="businessType">
-          <ChoiceCards label="What do you sell?" options={BUSINESS_TYPE_OPTIONS} value={v.businessType} onChange={(businessType) => set({ businessType })} />
+          <ChoiceCards
+            label="What do you sell?"
+            options={SELL_OPTIONS}
+            value={(v.isPlace ? "place" : v.businessType) as SellChoice | null}
+            onChange={(choice) => (choice === "place" ? set({ isPlace: true }) : set({ businessType: choice, isPlace: false }))}
+          />
         </Field>
+        {v.isPlace && (
+          <Field label="What do people pay for?" path="businessType" hint="Sets the next steps: your menu or products, or your visits, classes and memberships.">
+            <Pills label="What do people pay for?" options={PLACE_PAYS_OPTIONS} value={v.businessType} onChange={(businessType) => set({ businessType })} />
+          </Field>
+        )}
       </Section>
 
       <Section title="What are your main goals?" description={`Pick up to ${MAX_GOALS}, most important first. The first is your main goal and drives most posts.`}>
@@ -64,6 +74,7 @@ export function ContentStep() {
         <StylePicker
           videos={videos}
           service={service}
+          place={v.isPlace}
           value={{ imageStyles: v.imageStyles as ImageStyle[], videoStyles: v.videoStyles as VideoStyle[] }}
           onChange={set}
         />

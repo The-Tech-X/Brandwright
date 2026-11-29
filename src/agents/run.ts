@@ -35,6 +35,12 @@ export interface AgentStepOptions<T> {
   /** Inngest's attempt at this step (0-based) and how many it gets, so a failure can say whether another try follows */
   attempt?: number;
   maxAttempts?: number;
+  /**
+   * false: no pause or safety-limit check in this step. For the steps of a run whose limits were all checked once
+   * before it started (a post's production): a vendor job already sent is paid for, so the run must finish it
+   * instead of stopping halfway and returning the credits for work the vendor did.
+   */
+  guard?: boolean;
   /** One plain line for the activity feed, e.g. "Read 23 pages" */
   summary?: (result: T) => string;
   output?: (result: T) => unknown;
@@ -62,7 +68,7 @@ async function runStep<T>(opts: AgentStepOptions<T>, fn: (track: Track) => Promi
   const stepStarted = Date.now();
   trace.emit("step-start", { input: opts.input === undefined ? undefined : preview(opts.input) });
   try {
-    await assertBudget(db);
+    if (opts.guard !== false) await assertBudget(db);
   } catch (err) {
     trace.emit("step-end", { status: "failed", ms: Date.now() - stepStarted, error: userMessage(err) });
     throw err;

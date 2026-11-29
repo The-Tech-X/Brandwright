@@ -91,6 +91,12 @@ export function BibleEditor({ initial, saving, onCancel, onSave }: BibleEditorPr
         <div className="flex flex-col gap-4">
           <ClaimArea label="Positioning" claim={c.positioning} onChange={(positioning) => set({ positioning })} />
           <ClaimArea label="Value proposition" claim={c.value_prop} onChange={(value_prop) => set({ value_prop })} />
+          {/* Optional: emptied, it's removed */}
+          <ClaimArea
+            label="Brand story (optional)"
+            claim={c.brand_story ?? newClaim()}
+            onChange={(brand_story) => set({ brand_story: brand_story.text.trim() ? brand_story : null })}
+          />
         </div>
       </Card>
 

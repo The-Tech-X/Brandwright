@@ -49,6 +49,12 @@ export function BibleView({ content, onShowSources }: { content: BibleContent; o
           <span className="text-xs font-bold uppercase tracking-[0.08em] text-ob-on-dark-soft">Value proposition</span>
           <ClaimText claim={content.value_prop} onShowSources={onShowSources} className="text-base text-ob-on-dark-soft" />
         </div>
+        {content.brand_story && (
+          <div className="flex flex-col gap-2 border-t border-white/10 pt-5">
+            <span className="text-xs font-bold uppercase tracking-[0.08em] text-ob-on-dark-soft">Brand story</span>
+            <ClaimText claim={content.brand_story} onShowSources={onShowSources} className="text-base text-ob-on-dark-soft" />
+          </div>
+        )}
       </section>
 
       <Card title="Tone of voice" actions={<MessageSquareQuote size={18} className="text-ob-faint" />}>

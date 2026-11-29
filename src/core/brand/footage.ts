@@ -6,8 +6,14 @@ import type { FootageAnalysis, FootageMoment } from "@/prompts/agents/footage";
 // Planner (is there talking footage?) and the Creative Director (which moments a scene can use).
 
 const FOOTAGE_KINDS = ["general", "product_photo", "team", "location", "work", "person"];
-/** Moments below this quality (1–5) aren't offered */
-const MIN_QUALITY = 3;
+/** Moments below this quality (1–5) aren't offered (and get no still) */
+export const MIN_QUALITY = 3;
+
+/** Every file of one brand asset: the photo or video, plus the stills kept of a video's moments (agents/footage/watch.ts). */
+export function assetFileKeys(asset: { storage_key: string; analysis: unknown }): string[] {
+  const moments = (asset.analysis as { moments?: { still?: string | null }[] } | null)?.moments ?? [];
+  return [asset.storage_key, ...moments.map((m) => m.still).filter((k): k is string => !!k)];
+}
 
 export interface Moment extends FootageMoment {
   assetId: string;
@@ -18,10 +24,10 @@ export interface Moment extends FootageMoment {
 }
 
 /**
- * Usable moments of the client's own videos, best first: this offering's first, then the rest.
+ * Usable moments of the client's own videos, best first: this subject's and this offering's first, then the rest.
  * The people choice applies: no people means no moment with a person in it.
  */
-export async function loadMoments(db: SupabaseClient, opts: { offeringId?: string | null; people?: PeopleChoice | null; max?: number } = {}): Promise<Moment[]> {
+export async function loadMoments(db: SupabaseClient, opts: { offeringId?: string | null; subjectId?: string | null; people?: PeopleChoice | null; max?: number } = {}): Promise<Moment[]> {
   const { data, error } = await db.from("brand_assets").select("id, offering_id, storage_key, analysis").in("kind", FOOTAGE_KINDS).not("analysis", "is", null).limit(40);
   if (error) throw error;
   const moments = (data ?? []).flatMap((a) => {
@@ -32,7 +38,7 @@ export async function loadMoments(db: SupabaseClient, opts: { offeringId?: strin
   return moments
     .filter((m) => m.quality >= MIN_QUALITY)
     .filter((m) => opts.people !== "none" || (m.people === "none" || m.people === "hands"))
-    .sort((x, y) => Number(y.offeringId === opts.offeringId) - Number(x.offeringId === opts.offeringId) || Number(y.talking) - Number(x.talking) || y.quality - x.quality)
+    .sort((x, y) => Number(!!opts.subjectId && y.subjectId === opts.subjectId) - Number(!!opts.subjectId && x.subjectId === opts.subjectId) || Number(y.offeringId === opts.offeringId) - Number(x.offeringId === opts.offeringId) || Number(y.talking) - Number(x.talking) || y.quality - x.quality)
     .slice(0, opts.max ?? 16);
 }
 

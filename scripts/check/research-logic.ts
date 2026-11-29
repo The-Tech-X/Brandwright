@@ -233,6 +233,7 @@ const input: StrategistInput = {
     { id: "11111111-1111-4111-8111-111111111111", name: "House Blend", kind: "product", price: 12, currency: "EUR", benefits: [], audience: null, isHero: true, pending: false },
     { id: "22222222-2222-4222-8222-222222222222", name: "Cold Brew", kind: "product", price: null, currency: null, benefits: [], audience: null, isHero: false, pending: true },
   ],
+  subjects: [],
   proof: [{ id: "33333333-3333-4333-8333-333333333333", kind: "review", content: "Best flat white in town", author: "Maria" }],
   kit: "Brand colours: #6b3e26",
   marketNotes: ["Competitor X: gaps: no subscriptions"],

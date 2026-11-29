@@ -1,7 +1,7 @@
 import { NonRetriableError } from "inngest";
 import sharp from "sharp";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { directBrief, directContext, directPhotos, directPrompt, type DirectImage } from "@/agents/creative-director/direct-context";
+import { directBrief, directContext, directPhotos, directPrompt, subjectImageRule, type DirectImage } from "@/agents/creative-director/direct-context";
 import { loadCreativeContext } from "@/agents/creative-director/context";
 import { canvasesFor, kieRatio } from "@/agents/producer/canvases";
 import { gpt2Resolution, imageEngine, openaiFallbackSize, openaiImage, openaiImageSize } from "@/config/image-ads";
@@ -17,7 +17,7 @@ import { finalName, mediaKey, publicUrl, ratioName, workKey } from "@/providers/
 import { upload } from "@/providers/storage/r2";
 import { placeLogo, type LogoFiles } from "@/creative/logo-overlay";
 import { LIMITS } from "@/config/limits";
-import { logUsage, taskFor } from "./task";
+import { logUsage, markDelivered, taskFor } from "./task";
 import { PASS_SCORE } from "@/agents/qa-critic/gate1";
 import { MODELS } from "@/config/models";
 import { AppError } from "@/core/errors";
@@ -37,11 +37,13 @@ const MAX_PHOTOS = 4;
 export async function produceDirect(
   step: Step,
   db: () => SupabaseClient,
-  scope: { businessId: string; planId: string; itemId: string; oneOff: boolean },
+  scope: { businessId: string; planId: string; itemId: string; oneOff: boolean; runId: string },
   settle: (status: "ready" | "needs_review", report?: Partial<QaReport>) => Promise<unknown>
 ): Promise<{ status: "ready" | "needs_review" }> {
   const { businessId, planId, itemId, oneOff } = scope;
-  const cd = taskFor(step, "creative_director", { businessId, planId, itemId });
+  // produce-item checked every limit (with room for the remake) before this run; its steps don't stop on them
+  const run = { inngestRunId: scope.runId, checked: true };
+  const cd = taskFor(step, "creative_director", { businessId, planId, itemId, ...run });
 
   // 1. Gather the context (no AI writes anything), make the post's brief by code, save it
   const prepared = await cd(
@@ -75,7 +77,9 @@ export async function produceDirect(
       const colours = { primary: theme.primary.bg, accent: theme.accent.bg, heading: theme.fonts.heading, body: theme.fonts.body };
       const brief = directBrief(ctx, photos[0]?.id ?? null);
       await updateItem(db(), itemId, { brief, captions: brief.captions, hook_type: brief.hook.type, hook_text: brief.hook.text, framework: brief.framework, levers: [], status: "briefed", error: null });
-      return { prompt: directPrompt(directContext(ctx, colours, images), !!logos), logos, refs: images.map((i) => i.url), labels: images.map((i) => i.what), brief, imageCount: images.length };
+      // A post about a brand subject gets one line on how to treat it (a place starts from its real photos)
+      const subjectRule = ctx.subject ? subjectImageRule(ctx.subject.kind, photos.filter((a) => a.subjectId === ctx.subject!.id).length) : null;
+      return { prompt: directPrompt(directContext(ctx, colours, images), !!logos, subjectRule), logos, refs: images.map((i) => i.url), labels: images.map((i) => i.what), brief, imageCount: images.length };
     },
     (r) => `Gathered the business context and ${r.imageCount} image${r.imageCount === 1 ? "" : "s"} for the image model (no brief written by AI)`
   );
@@ -87,7 +91,7 @@ export async function produceDirect(
     return id;
   });
 
-  const producer = taskFor(step, "producer", { businessId, planId, itemId, mediaId });
+  const producer = taskFor(step, "producer", { businessId, planId, itemId, mediaId, ...run });
   const canvases = canvasesFor("static", item.platforms);
 
   // 2. One request to the image model: the whole context and every image (a remake adds the critic's fix)
@@ -146,7 +150,7 @@ export async function produceDirect(
   };
 
   // 3. The QA Critic looks at the finished ad: creativity, golden-ratio composition, the product, the logo, the words, the facts
-  const qa = taskFor(step, "qa_critic", { businessId, planId, itemId, mediaId });
+  const qa = taskFor(step, "qa_critic", { businessId, planId, itemId, mediaId, ...run });
   const review = (round: number, adUrl: string) =>
     qa(
       `direct-qa-${round}`,
@@ -195,6 +199,8 @@ export async function produceDirect(
     );
 
   let photoUrl = await makeAd(0, prepared.prompt);
+  // The ad exists and is paid for: from here the post's credits are used, even if a later step fails
+  await step.run("delivered", () => markDelivered({ agent: "producer", businessId, planId, itemId, mediaId, ...run }, "The ad is made: the post's credits are used"));
   let checked = await review(0, photoUrl);
   if (!checked.passed && !checked.unavailable) {
     // Below the bar: made once more with the critic's fix (our cost, not the client's credits)

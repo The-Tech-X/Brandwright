@@ -3,7 +3,7 @@ import { ANSWER_LABELS } from "@/core/brand/sources";
 import type { StrategistInput } from "./inputs";
 import type { Passage } from "./retrieve";
 
-// The numbered sources shown to the model ([A1], [C3], [O2], [R1], [K]) and the map back to
+// The numbered sources shown to the model ([A1], [C3], [O2], [B1], [R1], [K]) and the map back to
 // real refs. Built the same way in every step, so labels mean the same thing everywhere.
 
 export interface SourceBook {
@@ -34,6 +34,15 @@ export function buildSourceBook(input: StrategistInput, passages: Passage[]): So
     const extra = [o.benefits.length && `benefits: ${o.benefits.join("; ")}`, o.audience && `for: ${o.audience}`].filter(Boolean).join(" · ");
     lines.push(`[O${i + 1}] ${o.name} (${o.kind}${o.isHero ? ", hero" : ""}${o.pending ? ", found on website, not confirmed yet" : ""})${price}${extra ? ` · ${extra}` : ""}`);
   });
+
+  if (input.subjects.length) {
+    lines.push("", "BRAND SUBJECTS (its place, collections, experiences and story)");
+    input.subjects.forEach((s, i) => {
+      refs.set(`B${i + 1}`, `subject:${s.id}`);
+      const details = [s.description, s.highlights.length && `highlights: ${s.highlights.join("; ")}`].filter(Boolean).join(" · ");
+      lines.push(`[B${i + 1}] ${s.name} (${s.kind}${s.verified ? "" : ", suggested, not confirmed yet"})${details ? ` · ${details}` : ""}`);
+    });
+  }
 
   if (input.proof.length) {
     lines.push("", "PROOF (reviews, numbers, awards)");

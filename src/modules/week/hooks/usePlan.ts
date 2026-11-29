@@ -104,6 +104,8 @@ export interface CreateAdInput {
   platforms: string[];
   idea: string;
   offeringId?: string | null;
+  /** A brand subject the ad is about (not for a copied video) */
+  subjectId?: string | null;
   personaId?: string | null;
   slotAt?: string | null;
   /** A content style id; null = the client's top pick for the format */

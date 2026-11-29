@@ -14,6 +14,7 @@ import { ImportProducts } from "./ImportProducts";
 import { OffersSection } from "./OffersSection";
 import { ReviewsSection } from "./ReviewsSection";
 import { DatesSection } from "./DatesSection";
+import { SubjectsSection } from "../subjects/SubjectsSection";
 import { LIMITS } from "@/config/limits";
 
 export function ProductsStep() {
@@ -25,6 +26,7 @@ export function ProductsStep() {
   const soldOut = (scan?.soldOut ?? []).filter((name) => !value.products.some((p) => p.name.trim().toLowerCase() === name.toLowerCase()));
   const scanned = scan?.state === "done";
   const room = LIMITS.offeringsMax - value.products.length;
+  const isPlace = useOnboarding((s) => s.draft.content.isPlace);
 
   // A product is required, so start with one empty card (unless the website read is about to fill the list)
   useEffect(() => {
@@ -45,6 +47,7 @@ export function ProductsStep() {
         <ScanWait onSkip={skip} />
       ) : (
         <>
+          {isPlace && <SubjectsSection slice="products" />}
           <Section
             title="Your products"
             description={`Up to ${LIMITS.offeringsMax}. Turn on Hero for your best sellers: they get the most posts.`}
@@ -95,6 +98,7 @@ export function ProductsStep() {
           <Section title="Sales and launches" badge={<OptionalBadge />} description="We plan content around these dates.">
             <DatesSection />
           </Section>
+          {!isPlace && <SubjectsSection slice="products" />}
         </>
       )}
     </StepLayout>

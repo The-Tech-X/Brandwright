@@ -7,6 +7,7 @@ import { Field } from "@/components/kit/Field";
 import { MediaUploader } from "@/components/kit/MediaUploader";
 import { Modal } from "@/components/kit/Modal";
 import { NumberInput, TextArea, TextInput } from "@/components/kit/inputs";
+import { MultiSelect } from "@/components/kit/MultiSelect";
 import { Select } from "@/components/kit/Select";
 import { TagInput } from "@/components/kit/TagInput";
 import { Switch } from "@/components/kit/controls";
@@ -32,12 +33,12 @@ function initialValues(fields: FieldDef[], row: ResourceRow | null): Values {
   return Object.fromEntries(
     fields.map((f) => {
       const v = row?.[f.key];
-      if (f.type === "lines") return [f.key, Array.isArray(v) ? v : []];
+      if (f.type === "lines" || f.type === "offerings") return [f.key, Array.isArray(v) ? v : []];
       if (f.type === "switch") return [f.key, !!v];
       if (f.type === "percent") return [f.key, typeof v === "number" ? v : 0.2];
       if (f.type === "number") return [f.key, typeof v === "number" ? v : null];
       if (f.type === "select" && f.required) return [f.key, v ?? f.options![0].value];
-      if (f.type === "select" || f.type === "offering" || f.type === "date") return [f.key, v ?? null];
+      if (f.type === "select" || f.type === "offering" || f.type === "subject" || f.type === "date") return [f.key, v ?? null];
       return [f.key, v ?? ""];
     })
   );
@@ -45,6 +46,7 @@ function initialValues(fields: FieldDef[], row: ResourceRow | null): Values {
 
 function FieldInput({ field, value, onChange }: { field: FieldDef; value: unknown; onChange: (v: unknown) => void }) {
   const offerings = useResource("offerings");
+  const subjects = useResource("subjects");
   const id = `field-${field.key}`;
 
   switch (field.type) {
@@ -63,6 +65,21 @@ function FieldInput({ field, value, onChange }: { field: FieldDef; value: unknow
     case "offering": {
       const options = [{ value: NONE, label: field.placeholder ?? "None" }, ...(offerings.data ?? []).map((o) => ({ value: o.id, label: String(o.name) }))];
       return <Select id={id} searchable searchPlaceholder="Search offerings…" options={options} value={(value as string | null) ?? NONE} onValueChange={(v) => onChange(v === NONE ? null : v)} />;
+    }
+    case "offerings":
+      return (
+        <MultiSelect
+          id={id}
+          value={value as string[]}
+          onChange={onChange}
+          options={(offerings.data ?? []).map((o) => ({ value: o.id, label: String(o.name) }))}
+          placeholder={field.placeholder ?? "None"}
+          searchPlaceholder="Search offerings…"
+        />
+      );
+    case "subject": {
+      const options = [{ value: NONE, label: field.placeholder ?? "None" }, ...(subjects.data ?? []).map((s) => ({ value: s.id, label: String(s.name) }))];
+      return <Select id={id} searchable searchPlaceholder="Search brand subjects…" options={options} value={(value as string | null) ?? NONE} onValueChange={(v) => onChange(v === NONE ? null : v)} />;
     }
     case "switch":
       return <Switch checked={!!value} onChange={onChange} label={field.label} />;

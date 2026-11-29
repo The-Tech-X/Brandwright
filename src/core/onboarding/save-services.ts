@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { CASE_TAG } from "./load";
 import type { Services } from "./schemas";
+import { saveSubjects } from "./save-subjects";
 import { rejectFound, removeMissing, saveProgress, syncAssets, upsertRows } from "./sync";
 
 const CREDENTIAL_KINDS = ["certification", "award"];
@@ -58,6 +59,9 @@ export async function saveServices(db: SupabaseClient, v: Services) {
     removeMissing(db, "proof_items", ids(cases), v.caseStudies.map((c) => c.id), "delete"),
     removeMissing(db, "proof_items", ids(credentials), v.credentials.map((c) => c.id), "delete"),
   ]);
+
+  // After the services: an experience points at them
+  await saveSubjects(db, v.subjects);
 
   await saveProgress(
     db,

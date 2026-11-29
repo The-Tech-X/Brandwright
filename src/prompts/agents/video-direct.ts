@@ -16,6 +16,11 @@ export const DIRECT_STYLES: Record<VideoStyle, string> = {
   bts: "Behind the scenes: the world behind the brand, how its products are made or its work is done, without inventing facts about how or where.",
   ba: "Before and after: a transformation from how it was to how it is with the product or service.",
   slides: "Photo slideshow: a sequence of still, photographic shots of the product or the work, each with gentle motion, carried by music.",
+  film: "Brand film: a short cinematic film about who the brand is and what it feels like to be part of it, built on one emotional idea and told mostly in images, music and a few spoken or written lines; what it sells appears inside the story, never as a product demo.",
+  atmosphere: "Atmosphere: the business's own place and its mood, as it really is in its photos: light moving through the day, textures and details, the sound of the room, people living in it; music carries it and nobody explains anything.",
+  walkthrough: "A day here: one continuous journey through the business's real place, from arriving at the door to its best moment, seen through a guest's eyes or following someone, so the viewer feels they have been there.",
+  ritual: "Ritual: the craft up close and in real time, the hands, tools and materials at the moment of making or giving it, every sound and motion felt; natural sound leads, soft music underneath.",
+  collection: "Collection: the range shown as one family: each item gets its own moment and look, cut on the beat, building to the whole set together.",
 };
 
 export const directVideoSchema = z.object({
@@ -43,7 +48,7 @@ export type DirectVideo = z.infer<typeof directVideoSchema>;
 // Only the truth rules and the post-text rules: the shared hook, script and filming rules were made for short clips
 // our code joined (one move and one action per clip, plausible speed, no slow motion) and kept these videos plain.
 // The AI label is set when posting, so its line stays out of the video prompt.
-const VIDEO_TRUTH = TRUTH.split("\n")
+export const VIDEO_TRUTH = TRUTH.split("\n")
   .filter((line) => !line.includes("requiresAiLabel"))
   .join("\n");
 

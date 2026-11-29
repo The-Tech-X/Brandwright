@@ -1,6 +1,7 @@
 import { env } from "@/config/env";
 import { MODELS } from "@/config/models";
 import { PRICING } from "@/config/pricing";
+import { REFERENCE_VIDEO } from "@/config/video-direct";
 import { AppError, notConfigured } from "@/core/errors";
 import { cleanReason, quoted, statusText } from "@/core/error-text";
 import { request, type KnownErrors } from "@/providers/http";
@@ -131,19 +132,34 @@ export async function createVideoTask(
  */
 export async function createFullVideoTask(
   prompt: string,
-  o: { referenceImageUrls: string[]; referenceAudioUrls?: string[]; durationSec: number; aspectRatio: string; resolution: "480p" | "720p" | "1080p" }
+  o: {
+    referenceImageUrls: string[];
+    referenceAudioUrls?: string[];
+    /** Real footage clips (2–30 s each, 30 s in all) and their total length, which Kie bills at its reference rate */
+    referenceVideoUrls?: string[];
+    referenceVideoSec?: number;
+    durationSec: number;
+    aspectRatio: string;
+    resolution: "480p" | "720p" | "1080p";
+  }
 ): Promise<Result<string>> {
+  const clips = o.referenceVideoUrls?.slice(0, REFERENCE_VIDEO.maxClips) ?? [];
   const taskId = await createTask(MODELS.videoFull, {
     prompt,
     ...(o.referenceImageUrls.length ? { reference_image_urls: o.referenceImageUrls.slice(0, 30) } : {}),
     // Music to use (2–30 s per clip); adds no billed seconds
     ...(o.referenceAudioUrls?.length ? { reference_audio_urls: o.referenceAudioUrls.slice(0, 10) } : {}),
+    ...(clips.length ? { reference_video_urls: clips } : {}),
     duration: o.durationSec,
     aspect_ratio: o.aspectRatio,
     resolution: o.resolution,
     generate_audio: true,
   });
-  return { data: taskId, usage: { provider: "kie", model: MODELS.videoFull, costUsd: PRICING.kie.seedance25PerSecond[o.resolution] * o.durationSec } };
+  // With clips Kie bills its lower reference rate on the clips' seconds plus the video's (agents/weekly/reference-budget.ts)
+  const refSec = clips.length ? (o.referenceVideoSec ?? 0) : 0;
+  const k = PRICING.kie;
+  const costUsd = refSec > 0 ? k.seedance25WithVideoPerSecond[o.resolution] * (refSec + o.durationSec) : k.seedance25PerSecond[o.resolution] * o.durationSec;
+  return { data: taskId, usage: { provider: "kie", model: MODELS.videoFull, costUsd } };
 }
 
 export async function checkTaskStatus(taskId: string): Promise<TaskStatus> {

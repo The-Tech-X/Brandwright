@@ -107,6 +107,7 @@ export const planner = inngest.createFunction(
           styles: { image: ctx.rules.imageStyles, video: ctx.rules.videoStyles },
           people: ctx.rules.people,
           talkingFootage: ctx.talkingFootage,
+          subjectKinds: [...new Set(ctx.subjects.map((s) => s.kind))],
           styleScores: styleScores(ctx),
           formatScores: formatScores(ctx),
           bestTimes: bestTimes(ctx),

@@ -137,6 +137,20 @@ export const VISUAL_KNOWLEDGE = `MAKING AI PICTURES AND CLIPS LOOK FILMED
 - Camera moves by meaning (camera_move): static (let it speak), dolly_in (realisation, "this matters", start on a trigger), dolly_out or crane (scale, a reveal), low_to_high (product hero), slider (product on a table, with something in the foreground), arc or orbit (all sides of an object; never a full orbit on a face), slow_zoom (tension, safe for faces), crash_zoom (punchline), whip_pan (energy, toward a target), handheld (native, documentary), follow / reverse_tracking / side_tracking (walking with someone), push_past (entering a space past a doorframe), top_down (flat-lay, process, food), drone (place), motion_control or time_layer (before/after on the same path). Values: ${CAMERA_MOVES.join(", ")}.
 - Lenses: 24–35 mm for places and selfie feel, 50 mm for people, 65–85 mm for close-ups and product details, 100 mm macro for texture. Vary shot sizes; never three close-ups in a row.`;
 
+/** Directing a brand film: the treatment, its critic and the compact video prompt (brand-subject videos) */
+export const DIRECTING = `DIRECTING A BRAND FILM (a treatment before a prompt)
+- One emotional idea per film, felt rather than explained: what the viewer should feel about this place, range, ritual or story, and want to do next. Every shot serves it.
+- An arc, even in 10 seconds: a hook that makes the first second impossible to scroll past, a build that deepens the feeling, a payoff where the idea lands, and an ending that leaves the brand and the next step.
+- Think in shots. Each has one clear subject, one action and one camera move, and a reason to be there. Energy comes from how shots change (size, angle, motion, rhythm), cut on the music or the action. Establish, then go close; never three shots of the same size in a row.
+- Light and time of day carry the mood: state them once and keep them consistent, unless time passing is the story.
+- Casting: everyone who appears, with age range, look, wardrobe and manner, stated once and the same in every shot. Faces are fully in frame.
+- The real place: a space is shown only as its reference pictures show it (layout, materials, colours, furniture, windows, views, signs). Never invent a room, a view, a feature or a sign it doesn't have. A shot no reference covers is a close detail, people, hands or light that can't contradict the real space, or it is left out.
+- Reference pictures: an image fixes what it shows (the place, a product, a dish, the business's own people); the video makes new frames that stay true to it. A product photo gives the product only, never its model, pose or background. A clip of the business's real footage guides movement, framing and look; every frame is still new.
+- Sound is part of the idea: music only, natural sound, a voice-over or someone speaking. Choose it for the feeling, and know why.
+- Words: few and strong. Words on screen only when they add what the picture can't; spoken lines fit their time (about 2.5 words per second).
+- Leave micro-motion (steam, fabric, hair, small hand movements) and transitions to the video model: direct the shot, not every frame.
+- A short, clear prompt beats a long one: the look, the casting and the sound once, then each shot in one or two lines, each tied to its reference by a plain description ("the coffee bar in reference image 1").`;
+
 /** §8.3 Realism checklist (QA Gate 2 uses it word for word) */
 export const REALISM_CHECKLIST = `REALISM CHECKLIST
 - Product looks identical to the reference: shape, colour, label, proportions

@@ -69,6 +69,7 @@ export async function saveContent(db: SupabaseClient, v: Content) {
     "basics",
     {
       business_type: v.businessType,
+      is_place: v.isPlace,
       content_prefs: prefs,
       // The first goal is the main one; older code reads this column
       primary_goal: v.goals[0],

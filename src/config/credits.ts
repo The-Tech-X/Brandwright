@@ -7,6 +7,7 @@ export type CreditAction =
   | "brand_refresh"
   | "market_refresh"
   | "bible_regenerate"
+  | "brand_subjects"
   | "brand_video"
   | "week_plan"
   | "image_ad"
@@ -36,6 +37,7 @@ export const CREDIT_ACTIONS: Record<CreditAction, { credits: number; label: stri
   brand_refresh: { credits: 10, label: "Refresh brand", category: "brand" },
   market_refresh: { credits: 5, label: "Monthly market refresh", category: "brand" },
   bible_regenerate: { credits: 2, label: "Rewrite the Brand Bible", category: "brand" },
+  brand_subjects: { credits: 1, label: "Suggest brand subjects", category: "brand" },
   brand_video: { credits: 1, label: "Video added to brand assets", category: "brand" },
   week_plan: { credits: 2, label: "Plan a week", category: "plans" },
   image_ad: { credits: 8, label: "Image ad", category: "images" },

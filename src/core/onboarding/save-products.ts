@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Products } from "./schemas";
+import { saveSubjects } from "./save-subjects";
 import { rejectFound, removeMissing, saveProgress, syncAssets, upsertRows } from "./sync";
 
 const REVIEW_KINDS = ["review", "testimonial"];
@@ -95,6 +96,9 @@ export async function saveProducts(db: SupabaseClient, v: Products) {
     removeMissing(db, "proof_items", ids(reviews), v.reviews.map((r) => r.id), "delete"),
     removeMissing(db, "calendar_events", ids(dates), v.dates.map((d) => d.id), "delete"),
   ]);
+
+  // After the products: a collection points at them
+  await saveSubjects(db, v.subjects);
 
   await saveProgress(db, "connect");
 }

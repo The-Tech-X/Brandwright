@@ -301,6 +301,36 @@ function imageArt(style: ImageStyle, subject: string, t: Words): ReactNode {
           <Chip x={24} y={28} w={64} text={t("Behind the scenes", "A day at work")} bg={C.card} fg={C.ink} size={6} />
         </Post>
       );
+    case "atmosphere":
+      return (
+        <Post>
+          <rect x="20" y="23" width="80" height="104" rx="4" fill={C.photo} />
+          <path d="M20 127 L 20 70 L 60 50 L 100 70 L 100 127 Z" fill={C.photo2} />
+          <rect x="52" y="88" width="16" height="39" rx="2" fill={C.photo} />
+          <circle cx="82" cy="40" r="7" fill={C.priSoft} />
+          <Chip x={24} y={28} w={44} text="Your place" bg={C.card} fg={C.ink} size={6} />
+        </Post>
+      );
+    case "collection":
+      return (
+        <Post>
+          <rect x="20" y="23" width="80" height="104" rx="4" fill={C.photo} />
+          {[0, 1, 2].map((i) => (
+            <rect key={i} x={26 + i * 24} y={62} width="20" height="36" rx="3" fill={i === 1 ? C.priSoft : C.photo2} />
+          ))}
+          <Bar x={26} y={108} w={44} h={5} fill={C.ink} />
+          <Chip x={24} y={28} w={44} text={t("The range", "Programme")} bg={C.card} fg={C.ink} size={6} />
+        </Post>
+      );
+    case "ritual":
+      return (
+        <Post>
+          <rect x="20" y="23" width="80" height="104" rx="4" fill={C.photo} />
+          <Icon name="sparkle" cx={60} cy={70} size={36} sw={1.4} />
+          <ellipse cx="60" cy="104" rx="22" ry="4" fill={C.photo2} />
+          <Chip x={24} y={28} w={40} text="Up close" bg={C.card} fg={C.ink} size={6} />
+        </Post>
+      );
   }
 }
 
@@ -373,6 +403,46 @@ function videoArt(style: VideoStyle, subject: string, t: Words): ReactNode {
           <rect x="45" y="42" width="34" height="44" rx="3" fill={C.card} stroke={C.line} transform="rotate(6 62 64)" />
           <Icon name="image" cx={62} cy={64} size={16} />
           <Icon name="arrow" cx={74} cy={98} size={10} sw={2} />
+        </Reel>
+      );
+    case "film":
+      return (
+        <Reel sound="music" caption={2}>
+          <rect x="34" y="40" width="52" height="34" rx="3" fill={C.photo2} />
+          <Icon name="video" cx={60} cy={57} size={18} />
+          <Chip x={39} y={24} w={42} text="BRAND FILM" bg={C.dark} fg={C.onDark} size={5} />
+        </Reel>
+      );
+    case "atmosphere":
+      return (
+        <Reel sound="music">
+          <path d="M34 139 L 34 80 L 60 62 L 86 80 L 86 139 Z" fill={C.photo2} />
+          <circle cx="72" cy="40" r="7" fill={C.priSoft} />
+          <rect x="54" y="104" width="12" height="35" rx="2" fill={C.photo} />
+        </Reel>
+      );
+    case "walkthrough":
+      return (
+        <Reel sound="music" caption={1}>
+          <path d="M44 139 L 56 70 L 64 70 L 76 139 Z" fill={C.photo2} />
+          <Icon name="arrow" cx={60} cy={56} size={14} color={C.pri} sw={2} />
+          <Chip x={39} y={24} w={40} text="A DAY HERE" bg={C.card} fg={C.ink} size={5} />
+        </Reel>
+      );
+    case "ritual":
+      return (
+        <Reel>
+          <Icon name="sparkle" cx={60} cy={62} size={30} sw={1.4} />
+          <ellipse cx="60" cy="86" rx="18" ry="3.5" fill={C.photo2} />
+          <Chip x={39} y={24} w={36} text="UP CLOSE" bg={C.card} fg={C.ink} size={5} />
+        </Reel>
+      );
+    case "collection":
+      return (
+        <Reel sound="music" caption={1}>
+          {[0, 1, 2].map((i) => (
+            <rect key={i} x={38 + i * 15} y={50} width="12" height="28" rx="2" fill={i === 1 ? C.priSoft : C.photo2} />
+          ))}
         </Reel>
       );
   }

@@ -8,6 +8,8 @@ export interface ResearchContext {
   description: string;
   website: string | null;
   businessType: "product" | "service" | null;
+  /** Customers come to the business's own place (a cafe, gym, studio) */
+  isPlace: boolean;
   /** ISO codes, main market first */
   countries: string[];
   countryNames: string[];
@@ -57,6 +59,7 @@ export async function loadResearchContext(db: SupabaseClient): Promise<ResearchC
     description: p.description ?? "",
     website: p.website || null,
     businessType: p.business_type,
+    isPlace: !!p.is_place,
     countries,
     countryNames: countries.map(countryName),
     cities: (p.cities ?? []).join(", "),
@@ -89,6 +92,7 @@ export function businessBrief(ctx: ResearchContext): string {
   return [
     `Business: ${ctx.name}`,
     ctx.businessType && `Sells: ${ctx.businessType === "service" ? "services" : "products"}`,
+    ctx.isPlace && "Customers come to the business's own place",
     ctx.offerings.length && `Offerings: ${ctx.offerings.map((o) => o.name).join(", ")}`,
     place && `Market: ${place}`,
     ctx.website && `Website: ${ctx.website}`,

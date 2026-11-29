@@ -17,6 +17,7 @@ export interface BusinessProfile {
   website: string | null;
   description: string;
   business_type: BusinessType | null;
+  is_place: boolean;
   language: string;
   timezone: string | null;
   countries: string[];

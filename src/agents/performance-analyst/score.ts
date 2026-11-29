@@ -123,7 +123,9 @@ export type Dimension =
   | "ad_objective"
   | "desire"
   | "awareness_level"
-  | "style_modifier";
+  | "style_modifier"
+  /** What the post was about: a brand subject's kind, "offering" or "brand" */
+  | "subject_kind";
 
 export interface Learning {
   dimension: Dimension;

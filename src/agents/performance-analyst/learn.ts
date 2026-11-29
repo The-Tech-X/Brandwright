@@ -12,6 +12,7 @@ import { cronForEveryBusiness } from "@/jobs/every-business";
 import { loadPerformance, loadRejected, storedBaselines, type PerfPost } from "./data";
 import { baselines, BREAKOUT, confidenceLabel, fatigued, groupLearnings, MIN_CONFIDENT, REJECTED_SCORE, REJECTED_WEIGHT, scorePost, type Learning, type Tagged } from "./score";
 import { styleName } from "@/core/content/styles";
+import { subjectKindName } from "@/core/brand/subjects";
 
 // Agent 10 · Performance Analyst, weekly (Sunday early morning, before the Planner):
 // score every post of the last 90 days against the account's baseline (code) → learnings by
@@ -210,7 +211,7 @@ export const weeklyLearnings = inngest.createFunction(
       async (track) => {
         const [pillars, personas] = await Promise.all([db().from("content_pillars").select("id, name"), db().from("personas").select("id, name")]);
         const names = new Map([...(pillars.data ?? []), ...(personas.data ?? [])].map((r) => [r.id, r.name]));
-        const label = (l: Learning) => names.get(l.value) ?? (l.dimension === "style" ? styleName(l.value) : null) ?? l.value;
+        const label = (l: Learning) => names.get(l.value) ?? (l.dimension === "style" ? styleName(l.value) : l.dimension === "subject_kind" ? subjectKindName(l.value) : null) ?? l.value;
         // The strongest signals either way, confident ones first
         const ranked = result.learnings
           .filter((l) => l.platform === null)

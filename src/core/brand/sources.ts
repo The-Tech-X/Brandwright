@@ -5,7 +5,7 @@ import type { SourceRef } from "./bible";
 
 export interface ResolvedSource {
   ref: SourceRef;
-  kind: "passage" | "answer" | "offering" | "proof" | "kit" | "client";
+  kind: "passage" | "answer" | "offering" | "subject" | "proof" | "kit" | "client";
   title: string;
   text: string;
   url: string | null;
@@ -32,9 +32,10 @@ export const CLIENT_EDIT = "client";
 
 export async function resolveSources(db: SupabaseClient, refs: SourceRef[]): Promise<ResolvedSource[]> {
   const ids = (prefix: string) => refs.filter((r) => r.startsWith(`${prefix}:`)).map((r) => r.slice(prefix.length + 1));
-  const [chunks, offerings, proof, profile, kit, admired] = await Promise.all([
+  const [chunks, offerings, subjects, proof, profile, kit, admired] = await Promise.all([
     ids("chunk").length ? db.from("brand_chunks").select("id, content, brand_sources(url, title)").in("id", ids("chunk")) : null,
     ids("offering").length ? db.from("offerings").select("id, name, description, benefits, url").in("id", ids("offering")) : null,
+    ids("subject").length ? db.from("brand_subjects").select("id, name, description, highlights").in("id", ids("subject")) : null,
     ids("proof").length ? db.from("proof_items").select("id, kind, content, author, brand_sources(url)").in("id", ids("proof")) : null,
     ids("answer").length ? db.from("business_profile").select("*").single() : null,
     refs.includes("kit") ? db.from("brand_kit").select("colors, fonts, photo_style, layout_style, design_language").single() : null,
@@ -48,6 +49,9 @@ export async function resolveSources(db: SupabaseClient, refs: SourceRef[]): Pro
   }
   for (const o of offerings?.data ?? []) {
     out.push({ ref: `offering:${o.id}`, kind: "offering", title: o.name, text: [o.description, ...(o.benefits ?? [])].filter(Boolean).join("\n"), url: o.url });
+  }
+  for (const s of subjects?.data ?? []) {
+    out.push({ ref: `subject:${s.id}`, kind: "subject", title: s.name, text: [s.description, ...(s.highlights ?? [])].filter(Boolean).join("\n").slice(0, MAX_TEXT), url: null });
   }
   for (const p of proof?.data ?? []) {
     const src = p.brand_sources as unknown as { url: string | null } | null;

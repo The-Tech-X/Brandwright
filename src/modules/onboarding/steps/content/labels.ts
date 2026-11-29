@@ -61,6 +61,18 @@ const IMAGE_WORDS: Record<ImageStyle, { product: Words; service: Words }> = {
     product: { title: "Behind the scenes", description: "How it's made, packed or run" },
     service: { title: "A day at work", description: "Your team, tools and process" },
   },
+  atmosphere: {
+    product: { title: "Atmosphere", description: "The feel of your place: light, details, life" },
+    service: { title: "Atmosphere", description: "The feel of your place: light, details, life" },
+  },
+  collection: {
+    product: { title: "Collection", description: "A range or menu shown together" },
+    service: { title: "Programme", description: "Your services or classes shown together" },
+  },
+  ritual: {
+    product: { title: "Ritual", description: "The craft up close: hands, tools, the moment" },
+    service: { title: "Ritual", description: "Your craft up close: hands, tools, the moment" },
+  },
 };
 
 const VIDEO_WORDS: Record<VideoStyle, { product: Words; service: Words }> = {
@@ -95,6 +107,26 @@ const VIDEO_WORDS: Record<VideoStyle, { product: Words; service: Words }> = {
   slides: {
     product: { title: "Photo slideshow", description: "Product pictures with motion and music" },
     service: { title: "Portfolio slideshow", description: "Pictures of your work with motion and music" },
+  },
+  film: {
+    product: { title: "Brand film", description: "Who you are, as a short cinematic film" },
+    service: { title: "Brand film", description: "Who you are, as a short cinematic film" },
+  },
+  atmosphere: {
+    product: { title: "Atmosphere", description: "Your place and its mood, set to music" },
+    service: { title: "Atmosphere", description: "Your place and its mood, set to music" },
+  },
+  walkthrough: {
+    product: { title: "A day here", description: "A walk through your place, from the door in" },
+    service: { title: "A day here", description: "A first visit, from the door to the best moment" },
+  },
+  ritual: {
+    product: { title: "Ritual", description: "The craft up close, with its real sounds" },
+    service: { title: "Ritual", description: "Your craft up close, with its real sounds" },
+  },
+  collection: {
+    product: { title: "Collection", description: "Your range together, cut to the beat" },
+    service: { title: "Programme", description: "Your services or classes together" },
   },
 };
 

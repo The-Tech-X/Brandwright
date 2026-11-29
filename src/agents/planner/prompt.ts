@@ -1,7 +1,7 @@
 import { LABELS } from "@/core/creative/brief";
 import { platformMeta } from "@/config/platforms";
 import { ctaWords } from "@/core/content/prefs";
-import { styleBrief } from "@/core/content/styles";
+import { SUBJECT_STYLE_KINDS, isSubjectStyle, styleBrief } from "@/core/content/styles";
 import type { PlannerContext } from "./context";
 import type { SlotPlan } from "./slots";
 
@@ -9,6 +9,7 @@ import type { SlotPlan } from "./slots";
 
 export interface Labels {
   offering: Map<string, string>;
+  subject: Map<string, string>;
   offer: Map<string, string>;
   persona: Map<string, string>;
   slot: Map<string, number>;
@@ -17,7 +18,7 @@ export interface Labels {
 const WEEKDAY = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
 export function buildPlannerPrompt(ctx: PlannerContext, slots: SlotPlan[]): { prompt: string; labels: Labels } {
-  const labels: Labels = { offering: new Map(), offer: new Map(), persona: new Map(), slot: new Map() };
+  const labels: Labels = { offering: new Map(), subject: new Map(), offer: new Map(), persona: new Map(), slot: new Map() };
   const lines: string[] = [];
 
   lines.push(`BUSINESS: ${ctx.businessName} (write in language: ${ctx.language})`, `About: ${ctx.description}`);
@@ -37,6 +38,17 @@ export function buildPlannerPrompt(ctx: PlannerContext, slots: SlotPlan[]): { pr
     lines.push(`[O${i + 1}] ${o.name} (${o.kind}${o.isHero ? ", hero" : ""}${roles.get(o.id) ? `, ${roles.get(o.id)}` : ""})${price} · ${promoted.get(o.id) ?? 0} posts in the last 3 weeks`);
   });
   if (!ctx.offerings.length) lines.push("none confirmed yet: plan brand and value posts only (offering null)");
+
+  if (ctx.subjects.length) {
+    // What the brand can be shown through besides what it sells, with how real it can look and how often it was used
+    lines.push("", "BRAND SUBJECTS (the place, collections, experiences and story)");
+    const used = new Map<string, number>();
+    for (const r of ctx.recent) if (r.subjectId) used.set(r.subjectId, (used.get(r.subjectId) ?? 0) + 1);
+    ctx.subjects.forEach((s, i) => {
+      labels.subject.set(`B${i + 1}`, s.id);
+      lines.push(`[B${i + 1}] ${s.name} (${s.kind}${s.isHero ? ", hero" : ""}) · ${s.photos} real photos, ${s.moments} video moments · ${used.get(s.id) ?? 0} posts in the last 3 weeks`);
+    });
+  }
 
   if (ctx.offers.length) {
     lines.push("", "OFFERS");
@@ -67,13 +79,13 @@ export function buildPlannerPrompt(ctx: PlannerContext, slots: SlotPlan[]): { pr
   }
 
   // Each recent angle's first line, with the product it promoted
-  const offeringName = new Map(ctx.offerings.map((o) => [o.id, o.name]));
+  const offeringName = new Map([...ctx.offerings, ...ctx.subjects].map((o) => [o.id, o.name]));
   const recentAngles = [
     ...new Set(
       ctx.recent
         .filter((r) => r.angle)
         .map((r) => {
-          const name = r.offeringId ? offeringName.get(r.offeringId) : null;
+          const name = r.offeringId ? offeringName.get(r.offeringId) : r.subjectId ? offeringName.get(r.subjectId) : null;
           return `${name ? `[${name}] ` : ""}${r.angle!.split("\n")[0]}`;
         })
     ),
@@ -87,7 +99,7 @@ export function buildPlannerPrompt(ctx: PlannerContext, slots: SlotPlan[]): { pr
     const platforms = s.platforms.map((p) => platformMeta(p).label).join(", ");
     const weekday = WEEKDAY[new Date(`${s.day}T12:00:00Z`).getUTCDay()];
     lines.push(
-      `[${label}] ${weekday} ${s.day} ${s.time} · ${platforms} · ${LABELS.format[s.format]}${s.style && s.format !== "text" ? ` · style: ${styleBrief(s.style, s.format)}` : ""} · pillar: ${s.pillarName ?? "any"} · objective: ${s.adObjective}${s.goal ? ` · goal: ${s.goal}` : ""}${s.isExperiment ? " · EXPERIMENT" : ""}`
+      `[${label}] ${weekday} ${s.day} ${s.time} · ${platforms} · ${LABELS.format[s.format]}${s.style && s.format !== "text" ? ` · style: ${styleBrief(s.style, s.format)}` : ""} · pillar: ${s.pillarName ?? "any"} · objective: ${s.adObjective}${s.goal ? ` · goal: ${s.goal}` : ""}${isSubjectStyle(s.style) ? ` · about a brand subject: ${SUBJECT_STYLE_KINDS[s.style].join(" or ")}` : ""}${s.isExperiment ? " · EXPERIMENT" : ""}`
     );
   });
 

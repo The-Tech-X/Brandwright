@@ -24,6 +24,7 @@ import {
   VIDEO_STYLES,
   type CtaChoice,
 } from "./options";
+import { SUBJECT_KINDS } from "@/core/brand/subjects";
 import type { ScanState } from "./scan";
 import type { StepKey } from "./steps";
 
@@ -66,6 +67,9 @@ export const websiteSchema = z.object({ website: link });
 export const contentSchema = z.object({
   // Asked first: the style names and the "Your business" step follow it (the website scan fills it when it can)
   businessType: choice(BUSINESS_TYPES, "Pick what you sell"),
+  // "A place people visit": customers come to the business (a cafe, gym, studio); businessType then says what they
+  // pay for. Its business step leads with brand subjects
+  isPlace: z.boolean(),
   // In order: the first goal drives most posts
   goals: ranked(GOALS, MAX_GOALS).refine((v) => v.length > 0, "Pick your main goal"),
   mix: choice(CONTENT_MIXES, "Pick images, videos or a mix"),
@@ -160,6 +164,32 @@ export const basicsSchema = profileSchema
   })
   .superRefine(ctaHasLink);
 
+// ---------- Step 3 · Brand subjects (inside Products or Services) ----------
+
+/** What the brand can be shown through besides what it sells (brand_subjects); saved with the business step. */
+export const subjectSchema = z.object({
+  id,
+  kind: z.enum(SUBJECT_KINDS),
+  name: required("Name it", 120),
+  description: text(1000),
+  highlights: list(8),
+  /** The products or services in a collection or behind an experience: only ones on this step's list */
+  offeringIds: z.array(id).max(30),
+  isHero: z.boolean(),
+  /** Found by the research and not confirmed yet */
+  found: z.boolean().optional(),
+});
+
+const subjectsList = z.array(subjectSchema).max(LIMITS.subjectsMax, `Up to ${LIMITS.subjectsMax} brand subjects`);
+
+/** A subject can only name offerings on the list being saved with it. */
+function subjectsPointInside(subjects: { offeringIds: string[] }[], offeringIds: string[], what: string, ctx: z.RefinementCtx) {
+  const ids = new Set(offeringIds);
+  subjects.forEach((s, i) => {
+    if (s.offeringIds.some((o) => !ids.has(o))) ctx.addIssue({ code: "custom", path: ["subjects", i, "offeringIds"], message: `Pick from your ${what}` });
+  });
+}
+
 // ---------- Step 3A · Products ----------
 
 export const productSchema = z
@@ -214,8 +244,10 @@ export const productsSchema = z
     offers: z.array(offerSchema).max(20),
     reviews: z.array(reviewSchema).max(30),
     dates: z.array(dateSchema).max(30),
+    subjects: subjectsList,
   })
   .superRefine((v, ctx) => {
+    subjectsPointInside(v.subjects, v.products.map((p) => p.id), "products", ctx);
     const ids = new Set(v.products.map((p) => p.id));
     v.offers.forEach((o, i) => {
       if (o.offeringId && !ids.has(o.offeringId)) {
@@ -254,17 +286,20 @@ export const credentialSchema = z.object({
 
 export const teamPhotoSchema = uploadSchema.extend({ kind: z.enum(TEAM_PHOTO_KINDS) });
 
-export const servicesSchema = z.object({
-  services: z.array(serviceSchema).min(1, "Add at least one service").max(LIMITS.offeringsMax, `Up to ${LIMITS.offeringsMax} services`),
-  area: choice(SERVICE_AREAS, "Pick where you serve"),
-  areas: text(300),
-  caseStudies: z.array(caseStudySchema).max(20),
-  yearsInBusiness: z.number().int().min(0).max(200).nullable(),
-  credentials: z.array(credentialSchema).max(20),
-  teamPhotos: z.array(teamPhotoSchema).max(12, "Up to 12 photos"),
-  leadMagnetUrl: link,
-  faqs: list(5, 300),
-});
+export const servicesSchema = z
+  .object({
+    services: z.array(serviceSchema).min(1, "Add at least one service").max(LIMITS.offeringsMax, `Up to ${LIMITS.offeringsMax} services`),
+    area: choice(SERVICE_AREAS, "Pick where you serve"),
+    areas: text(300),
+    caseStudies: z.array(caseStudySchema).max(20),
+    yearsInBusiness: z.number().int().min(0).max(200).nullable(),
+    credentials: z.array(credentialSchema).max(20),
+    teamPhotos: z.array(teamPhotoSchema).max(12, "Up to 12 photos"),
+    leadMagnetUrl: link,
+    faqs: list(5, 300),
+    subjects: subjectsList,
+  })
+  .superRefine((v, ctx) => subjectsPointInside(v.subjects, v.services.map((s) => s.id), "services", ctx));
 
 export type ContentDraft = z.input<typeof contentSchema>;
 export type ProfileDraft = z.input<typeof profileSchema>;
@@ -281,6 +316,7 @@ export type CaseStudyDraft = z.input<typeof caseStudySchema>;
 export type CredentialDraft = z.input<typeof credentialSchema>;
 export type TeamPhotoDraft = z.input<typeof teamPhotoSchema>;
 export type ServicesDraft = z.input<typeof servicesSchema>;
+export type SubjectDraft = z.input<typeof subjectSchema>;
 export type Upload = z.infer<typeof uploadSchema>;
 export type MediaUpload = z.infer<typeof mediaUploadSchema>;
 
@@ -291,6 +327,7 @@ export type ContentSettings = z.output<typeof contentSettingsSchema>;
 export type Basics = z.output<typeof basicsSchema>;
 export type Products = z.output<typeof productsSchema>;
 export type Services = z.output<typeof servicesSchema>;
+export type Subject = z.output<typeof subjectSchema>;
 
 /** Everything the wizard edits, plus how far the client has got. */
 export interface OnboardingDraft {

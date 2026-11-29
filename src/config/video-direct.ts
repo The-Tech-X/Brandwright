@@ -26,3 +26,39 @@ export const DIRECT_VIDEO = {
   /** Product photos sent as references, besides the logo */
   maxPhotos: 4,
 };
+
+/**
+ * The director step for brand-subject videos (agents/creative-director/treatment.ts): a treatment passes its critic
+ * with every score at `passScore` or more (truth at 8 or more), else it is rewritten once. The Seedance prompt's
+ * length target grows with the shots (`promptBudget()`): a compact prompt, the look, casting and sound once and a
+ * line or two per shot. Starting values, to be tuned against real renders.
+ */
+export const DIRECTOR = {
+  passScore: 7,
+  truthScore: 8,
+  promptBase: 900,
+  promptPerShot: 280,
+  promptMax: 4500,
+  maxShots: 10,
+  /** References the treatment chooses from (the subject's photos and moments, best first) */
+  shortlist: 12,
+  /** Reference images sent to Seedance (photos and stills the shots use), besides the logo */
+  maxImages: 6,
+};
+
+/**
+ * What Kie takes as a Seedance reference video (docs.kie.ai, bytedance/seedance-2-5): clips of 2–30 s, 30 s in all,
+ * 480p or 720p (a pixel count in this range), 24–60 fps, between 0.4 and 2.5 wide per high. Clips are cut and
+ * converted to this by our ffmpeg (creative/video/reference-clip.ts).
+ */
+export const REFERENCE_VIDEO = {
+  minClipSec: 2,
+  maxClipSec: 30,
+  maxTotalSec: 30,
+  maxClips: 10,
+  minPixels: 409_600,
+  maxPixels: 927_408,
+  minAspect: 0.4,
+  maxAspect: 2.5,
+  fps: 30,
+};

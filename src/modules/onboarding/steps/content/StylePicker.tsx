@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { ArrowUp, X } from "lucide-react";
 import { IMAGE_STYLES, MAX_STYLES, VIDEO_STYLES, type ImageStyle, type VideoStyle } from "@/core/onboarding/options";
+import { isSubjectStyle } from "@/core/content/styles";
 import { cn } from "@/lib/utils";
 import { focusRing, hint, label } from "@/components/kit/styles";
 import { StyleArt } from "./StyleArt";
@@ -21,7 +22,20 @@ export interface StylePicks {
  * Tiles for the post styles in one tab, picked in order, plus the picked order below. Used by
  * onboarding and Settings → Content.
  */
-export function StylePicker({ videos, service, value, onChange }: { videos: boolean; service: boolean; value: StylePicks; onChange: (patch: Partial<StylePicks>) => void }) {
+export function StylePicker({
+  videos,
+  service,
+  place = false,
+  value,
+  onChange,
+}: {
+  videos: boolean;
+  service: boolean;
+  /** A place people visit: the brand-subject styles come first */
+  place?: boolean;
+  value: StylePicks;
+  onChange: (patch: Partial<StylePicks>) => void;
+}) {
   const [tab, setTab] = useState<Kind>("image");
   const kind: Kind = videos ? tab : "image";
 
@@ -41,7 +55,8 @@ export function StylePicker({ videos, service, value, onChange }: { videos: bool
     set(next);
   }
 
-  const styles: readonly string[] = kind === "image" ? IMAGE_STYLES : VIDEO_STYLES;
+  const all: readonly string[] = kind === "image" ? IMAGE_STYLES : VIDEO_STYLES;
+  const styles = place ? [...all.filter(isSubjectStyle), ...all.filter((s) => !isSubjectStyle(s))] : all;
 
   return (
     <div className="flex flex-col gap-4">

@@ -238,6 +238,8 @@ create table public.business_profile (
   language text not null default 'en',
   description text not null default '',
   business_type text check (business_type in ('product', 'service')),
+  -- Customers come to the business's own place (a cafe, gym, studio): its posts lead with brand subjects
+  is_place boolean not null default false,
   industry text,
   timezone text,
   countries text[] not null default '{}',
@@ -410,6 +412,49 @@ create table public.offerings (
 create index idx_offerings_business_id on public.offerings (business_id);
 create index idx_offerings_active on public.offerings (active, kind);
 
+-- What a brand can be shown through besides what it sells: its space, a collection, an experience, its story. A post
+-- is about an offering, a subject, or both. Archived, never deleted. offering_ids: the products or services in a
+-- collection or behind an experience (checked by check_subject_offerings; offerings are archived, never deleted)
+create table public.brand_subjects (
+  id uuid primary key default gen_random_uuid(),
+  business_id uuid not null default public.current_business_id() references public.businesses (id) on delete cascade,
+  kind text not null check (kind in ('space', 'collection', 'experience', 'story')),
+  name text not null,
+  description text,
+  highlights text[] not null default '{}',
+  offering_ids uuid[] not null default '{}',
+  is_hero boolean not null default false,
+  priority smallint not null default 0,
+  source_id uuid,
+  verified boolean not null default true,
+  active boolean not null default true,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  constraint brand_subjects_id_business_key unique (id, business_id),
+  constraint brand_subjects_source_id_fkey foreign key (source_id, business_id)
+    references public.brand_sources (id, business_id) on delete set null (source_id)
+);
+create index idx_brand_subjects_business_id on public.brand_subjects (business_id);
+
+-- An array can't have a foreign key, so every offering a subject names must be one of the same business's
+create or replace function public.check_subject_offerings()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+  if exists (
+    select 1 from unnest(new.offering_ids) as o(id)
+    where not exists (select 1 from public.offerings f where f.id = o.id and f.business_id = new.business_id)
+  ) then
+    raise exception 'A brand subject can only name products or services of its own business' using errcode = '23503';
+  end if;
+  return new;
+end;
+$$;
+create trigger check_subject_offerings before insert or update of offering_ids, business_id on public.brand_subjects
+  for each row execute function public.check_subject_offerings();
+
 create table public.offers (
   id uuid primary key default gen_random_uuid(),
   business_id uuid not null default public.current_business_id() references public.businesses (id) on delete cascade,
@@ -491,6 +536,8 @@ create table public.brand_assets (
   id uuid primary key default gen_random_uuid(),
   business_id uuid not null default public.current_business_id() references public.businesses (id) on delete cascade,
   offering_id uuid,
+  -- The brand subject the photo mainly shows (a video's moments carry their own in analysis.moments[].subjectId)
+  subject_id uuid,
   -- The website page a photo was found on
   source_id uuid,
   kind text not null check (
@@ -501,10 +548,15 @@ create table public.brand_assets (
   -- What a video shows, from one read by the video watcher: {duration, summary, moments: [...]}; null for photos and
   -- videos not watched yet
   analysis jsonb,
+  -- How a photo was shot and how good it is: {angle, light, people, quality 1-5, hero}; null for videos and photos
+  -- not described yet
+  photo_analysis jsonb,
   tags text[] not null default '{}',
   created_at timestamptz not null default now(),
   constraint brand_assets_offering_id_fkey foreign key (offering_id, business_id)
     references public.offerings (id, business_id) on delete set null (offering_id),
+  constraint brand_assets_subject_id_fkey foreign key (subject_id, business_id)
+    references public.brand_subjects (id, business_id) on delete set null (subject_id),
   constraint brand_assets_source_id_fkey foreign key (source_id, business_id)
     references public.brand_sources (id, business_id) on delete set null (source_id)
 );
@@ -553,6 +605,8 @@ create table public.plan_items (
   pillar_id uuid,
   persona_id uuid,
   offering_id uuid,
+  -- The brand subject the post is about (with or without an offering)
+  subject_id uuid,
   offer_id uuid,
   funnel_stage text,
   objective text,
@@ -595,6 +649,8 @@ create table public.plan_items (
     references public.personas (id, business_id) on delete set null (persona_id),
   constraint plan_items_offering_id_fkey foreign key (offering_id, business_id)
     references public.offerings (id, business_id) on delete set null (offering_id),
+  constraint plan_items_subject_id_fkey foreign key (subject_id, business_id)
+    references public.brand_subjects (id, business_id) on delete set null (subject_id),
   constraint plan_items_offer_id_fkey foreign key (offer_id, business_id)
     references public.offers (id, business_id) on delete set null (offer_id)
 );
@@ -640,6 +696,7 @@ create table public.media (
   status text not null default 'generating' check (status in ('generating', 'ready', 'failed')),
   plan_item_id uuid,
   offering_id uuid,
+  subject_id uuid,
   variant_of uuid,
   idea text,
   aspect_ratio text check (aspect_ratio in ('1:1', '4:5', '9:16', '16:9')),
@@ -654,6 +711,7 @@ create table public.media (
   reference_image_key text,
   creative_spec jsonb,
   video_analysis jsonb,
+  video_qa jsonb, -- a directed video's quality check against its treatment (core/creative/video-qa.ts)
   storage_key text,
   cost_usd numeric(10, 4) not null default 0,
   error text,
@@ -663,6 +721,8 @@ create table public.media (
     references public.plan_items (id, business_id) on delete set null (plan_item_id),
   constraint media_offering_id_fkey foreign key (offering_id, business_id)
     references public.offerings (id, business_id) on delete set null (offering_id),
+  constraint media_subject_id_fkey foreign key (subject_id, business_id)
+    references public.brand_subjects (id, business_id) on delete set null (subject_id),
   constraint media_variant_of_fkey foreign key (variant_of, business_id)
     references public.media (id, business_id) on delete set null (variant_of)
 );
@@ -822,7 +882,7 @@ create table public.learnings (
   business_id uuid not null default public.current_business_id() references public.businesses (id) on delete cascade,
   dimension text not null check (dimension in (
     'baseline', 'angle', 'hook_type', 'format', 'framework', 'lever', 'pillar', 'persona', 'time_slot', 'style',
-    'ad_objective', 'desire', 'awareness_level', 'style_modifier'
+    'ad_objective', 'desire', 'awareness_level', 'style_modifier', 'subject_kind'
   )),
   value text not null, -- name, or id as text for pillar/persona (no FK on purpose)
   platform text,       -- null = all platforms
@@ -965,6 +1025,7 @@ insert into public.credit_prices (action, credits, label, sort) values
   ('brand_refresh', 10, 'Refresh brand', 20),
   ('market_refresh', 5, 'Monthly market refresh', 30),
   ('bible_regenerate', 2, 'Rewrite the Brand Bible', 40),
+  ('brand_subjects', 1, 'Suggest brand subjects', 45),
   ('brand_video', 1, 'Video added to brand assets', 50),
   ('week_plan', 2, 'Plan a week', 60),
   ('image_ad', 8, 'Image ad', 70),
@@ -1019,14 +1080,14 @@ declare t text;
 begin
   foreach t in array array[
     'business_profile', 'app_settings', 'brand_kit', 'personas', 'content_pillars',
-    'offerings', 'offers', 'plan_items', 'learnings'
+    'offerings', 'brand_subjects', 'offers', 'plan_items', 'learnings'
   ] loop
     execute format('create trigger set_updated_at before update on public.%I for each row execute function public.set_updated_at()', t);
   end loop;
 
   foreach t in array array[
     'business_profile', 'app_settings', 'brand_kit',
-    'brand_bible', 'personas', 'content_pillars', 'offerings', 'offers', 'competitors', 'calendar_events',
+    'brand_bible', 'personas', 'content_pillars', 'offerings', 'brand_subjects', 'offers', 'competitors', 'calendar_events',
     'brand_sources', 'brand_chunks', 'proof_items', 'brand_assets',
     'content_plans', 'plan_items', 'hook_library',
     'media', 'media_files', 'reference_videos', 'posts', 'post_targets', 'post_metrics', 'account_snapshots',
@@ -1055,7 +1116,7 @@ declare t text;
 begin
   foreach t in array array[
     'business_profile', 'app_settings', 'brand_kit',
-    'brand_bible', 'personas', 'content_pillars', 'offerings', 'offers', 'competitors', 'calendar_events',
+    'brand_bible', 'personas', 'content_pillars', 'offerings', 'brand_subjects', 'offers', 'competitors', 'calendar_events',
     'brand_sources', 'brand_chunks', 'proof_items', 'brand_assets',
     'content_plans', 'plan_items', 'hook_library',
     'media', 'media_files', 'reference_videos', 'posts', 'post_targets', 'post_metrics', 'account_snapshots',

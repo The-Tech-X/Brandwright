@@ -28,6 +28,12 @@ const momentSchema = z.object({
   textArea: z.enum([...ZONES, "none"]).catch("bottom"),
   /** Spoken words with their times (only when someone talks) */
   lines: z.array(z.object({ start: seconds, end: seconds, text: z.string().trim().min(1).max(300) })).max(20).catch([]),
+  /** The second of the strongest single frame in the moment; -1 when missing (agents/footage/watch.ts tidy() then takes the middle) */
+  bestAt: seconds.catch(-1),
+  /** Ours, not the watcher's: the storage key of the still kept at bestAt, or null */
+  still: z.string().nullable().catch(null),
+  /** Ours: the brand subject the moment shows (agents/research/subjects.ts), or null */
+  subjectId: z.string().nullable().catch(null),
 });
 export type FootageMoment = z.infer<typeof momentSchema>;
 
@@ -36,6 +42,8 @@ export const footageSchema = z.object({
   summary: z.string().trim().max(400).catch(""),
   /** Whether the video is upright (9:16), square or wide */
   orientation: z.enum(["vertical", "square", "horizontal"]).catch("vertical"),
+  /** Ours: why the moments' stills couldn't be kept, when they couldn't */
+  stillsError: z.string().optional(),
   moments: z
     .array(z.unknown())
     .transform((list) =>
@@ -75,8 +83,9 @@ export const FOOTAGE_JSON_SCHEMA = {
           subject: { type: "object", properties: { x: { type: "string", enum: ["left", "center", "right"] }, y: ZONE }, required: ["x", "y"] },
           textArea: { type: "string", enum: [...ZONES, "none"] },
           lines: { type: "array", items: { type: "object", properties: { start: { type: "number" }, end: { type: "number" }, text: { type: "string" } }, required: ["start", "end", "text"] } },
+          bestAt: { type: "number" },
         },
-        required: ["start", "end", "shows", "shot", "people", "talking", "product", "quality", "use", "subject", "textArea", "lines"],
+        required: ["start", "end", "shows", "shot", "people", "talking", "product", "quality", "use", "subject", "textArea", "lines", "bestAt"],
       },
     },
   },
@@ -100,6 +109,7 @@ For each moment:
 - subject: where the main subject sits in the frame: x left/center/right, y top/middle/bottom
 - textArea: a calm part of the frame where words could be added without covering the subject or a face: top, middle, bottom, or none
 - lines: when someone talks, their words with start and end seconds (quote them exactly); otherwise an empty list
+- bestAt: the second of the strongest single frame in this moment: sharp, well framed and telling on its own, the one a photographer would pick as a still
 
 Also give the video's total duration in seconds, its orientation (vertical, square or horizontal) and a one-sentence summary. Describe only what is really in the video.`;
 }

@@ -22,7 +22,7 @@ export function ContentReview() {
     <ReviewCard title="Your content" step="content">
       <Group title="Goals and formats">
         <Rows>
-          <Row label="What you sell">{labelOf(BUSINESS_TYPE_OPTIONS, c.businessType)}</Row>
+          <Row label="What you sell">{[c.isPlace && "A place people visit", labelOf(BUSINESS_TYPE_OPTIONS, c.businessType)].filter(Boolean).join(" · ")}</Row>
           <Row label="Goals (in order)">
             <Chips numbered items={c.goals.map((g) => labelOf(GOAL_OPTIONS, g))} />
           </Row>

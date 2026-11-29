@@ -7,11 +7,12 @@ import { DIAGNOSIS, PLANNING_KNOWLEDGE, PLATFORMS_KNOWLEDGE, PRECEDENCE, TRUTH }
 // objective and whether it's an experiment (from the client's onboarding choices and learnings). The
 // model picks what each slot is about, its desire and awareness level (knowledge base §7), and writes
 // the reason the client sees.
-// Labels (S1, O2, F1, P1) map back to ids in code; unknown labels are dropped.
+// Labels (S1, O2, B1, F1, P1) map back to ids in code; unknown labels are dropped.
 
 const slotChoice = z.object({
   slot: z.string(),
   offering: z.string().nullish().transform((v) => v || null),
+  subject: z.string().nullish().transform((v) => v || null),
   offer: z.string().nullish().transform((v) => v || null),
   persona: z.string().nullish().transform((v) => v || null),
   angle: clip(200).pipe(z.string().min(3)),
@@ -63,7 +64,8 @@ ${PLATFORMS_KNOWLEDGE}
 
 PROCEDURE
 Our code already fixed each slot's day, time, platforms, format, content style, goal, content pillar, objective and whether it is an experiment. These follow the business owner's own choices and their goal's objective mix, so keep to them. For every slot, decide:
-- offering: the label (O1, O2…) of the product or service it promotes, or null for a pure brand or value post. Hero offerings get more slots over time, but spread the offerings: favour the ones with fewer posts in the last 3 weeks, so no product takes every post. Don't promote the same offering in two slots in a row.
+- offering: the label (O1, O2…) of the product or service it promotes, or null for a post about a brand subject or the brand as a whole. Hero offerings get more slots over time, but spread the offerings: favour the ones with fewer posts in the last 3 weeks, so no product takes every post. Don't promote the same offering in two slots in a row.
+- subject: the label (B1, B2…) of the brand subject the post is about (its place, a collection, an experience or its story), or null. A slot that says "about a brand subject" takes one of the kinds it names. A subject can go with an offering (a collection with its hero item). Spread subjects like offerings, favouring the ones with fewer recent posts; ones with real photos or video moments look truer on screen.
 - offer: the label (F1…) of a live offer, only when the slot date is inside the offer's dates and the offer fits the offering (or is store-wide). Otherwise null. Converting slots near an offer's start and middle, retargeting slots near its end.
 - persona: the label (P1…) of the customer it speaks to. Spread personas across the week.
 - desire: the persona's ONE dominant desire for this post (${DESIRES.join(", ")}).
@@ -80,6 +82,6 @@ Use calendar dates in the week, 1–7 days before them, only when they fit the b
 Also give the week a short theme and a 2–3 sentence rationale for the plan as a whole.
 Write in the business's language. Never invent products, prices, offers or facts.
 
-SELF-CHECK: no slot needs a fact the brand doesn't have; no urgency without a live offer; one desire per slot; no two slots in a row with the same angle or offering on a platform.
+SELF-CHECK: no slot needs a fact the brand doesn't have; no urgency without a live offer; one desire per slot; no two slots in a row with the same angle, offering or subject on a platform.
 
-OUTPUT: JSON { "theme": string, "rationale": string, "slots": [{ "slot": "S1", "offering": "O1" | null, "offer": "F1" | null, "persona": "P1" | null, "desire": string, "awarenessLevel": string, "angle": string, "objective": string, "hookType": string, "levers": string[], "rationale": string }] }`;
+OUTPUT: JSON { "theme": string, "rationale": string, "slots": [{ "slot": "S1", "offering": "O1" | null, "subject": "B1" | null, "offer": "F1" | null, "persona": "P1" | null, "desire": string, "awarenessLevel": string, "angle": string, "objective": string, "hookType": string, "levers": string[], "rationale": string }] }`;

@@ -10,7 +10,7 @@ import { DESIRES } from "@/core/creative/brief";
 
 /**
  * Where a claim comes from: "chunk:<id>" (a Brand Brain passage), "answer:<key>" (the client's
- * onboarding answer), "offering:<id>", "proof:<id>" or "kit" (the brand kit). Claims without one are dropped.
+ * onboarding answer), "offering:<id>", "subject:<id>" (a brand subject), "proof:<id>" or "kit" (the brand kit). Claims without one are dropped.
  */
 export type SourceRef = string;
 
@@ -75,6 +75,8 @@ export type BibleStrategy = z.infer<typeof strategySchema>;
 export const bibleContentSchema = z.object({
   positioning: claimSchema,
   value_prop: claimSchema,
+  /** Who the brand is and why it exists; null when the sources don't say. Bibles written before it have none */
+  brand_story: claimSchema.nullish(),
   tone_guide: z.object({ summary: claimSchema, traits: z.array(claimSchema).max(8), examples: z.array(z.string().trim().min(1).max(300)).max(6) }),
   visual_rules: z.array(claimSchema).max(10),
   offer_stack: z.array(offerStackSchema).max(30),

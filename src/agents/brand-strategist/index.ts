@@ -9,13 +9,24 @@ import { loadStrategistInput, type StrategistInput } from "./inputs";
 import { findPassages, type Passage } from "./retrieve";
 import { saveSeedHooks } from "./hooks";
 import { buildSourceBook } from "./sources";
+import { suggestSubjects } from "@/agents/research/subjects";
 
 // Agent 4 · Brand Strategist
 // Turns the research into the Brand Bible draft the client reviews.
-// load answers and facts → search the Brand Brain per section → write core sections (AI)
+// suggest brand subjects (AI) → load answers and facts → search the Brand Brain per section → write core sections (AI)
 // → personas and pillars (AI) → checks (code) → save draft → seed hooks (AI)
 
-export const brandStrategist = defineResearchAgent("brand_strategist", async ({ db, task, note, skipped }) => {
+export const brandStrategist = defineResearchAgent("brand_strategist", async ({ db, ctx, task, note, skipped }) => {
+  // Brand subjects first (the place, collections, experiences, story), so the Bible can draw on them; the photos and
+  // video moments the Visual Identity Analyst described are linked to them in the same call
+  await optional(
+    task(
+      "suggest-subjects",
+      async (track) => suggestSubjects(db(), ctx, track),
+      (r) => (r.added || r.linked ? `Suggested ${r.added} brand subjects and linked ${r.linked} of your photos and video moments to them` : "Found no new brand subjects")
+    ),
+    { failed: skipped.note("suggesting brand subjects") }
+  );
 
   const input = await task("load-facts", async () => loadStrategistInput(db()), (r: StrategistInput) => `Loaded ${r.offerings.length} offerings and ${r.proof.length} proof points`);
 

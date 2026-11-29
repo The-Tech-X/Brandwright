@@ -4,7 +4,7 @@ import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Popover } from "@base-ui/react/popover";
-import { BarChart3, Building2, LayoutDashboard, LogOut, Monitor, Moon, ReceiptText, Sun, Tags, type LucideIcon } from "lucide-react";
+import { BarChart3, Building2, Clapperboard, LayoutDashboard, LogOut, Monitor, Moon, ReceiptText, Sun, Tags, type LucideIcon } from "lucide-react";
 import { Logo } from "@/components/kit/Logo";
 import { floating, focusRing } from "@/components/kit/styles";
 import { createClient } from "@/lib/supabase/browser";
@@ -19,6 +19,7 @@ const TABS: { label: string; href: string; icon: LucideIcon }[] = [
   { label: "Usage", href: "/admin/usage", icon: BarChart3 },
   { label: "Top-ups", href: "/admin/topups", icon: ReceiptText },
   { label: "Prices", href: "/admin/prices", icon: Tags },
+  { label: "Video quality", href: "/admin/video-quality", icon: Clapperboard },
 ];
 
 const THEMES: { value: ThemeChoice; label: string; icon: LucideIcon }[] = [

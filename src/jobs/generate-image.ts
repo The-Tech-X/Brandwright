@@ -14,8 +14,13 @@ import { request } from "@/providers/http";
 import { mediaKey, publicUrl, ratioName } from "@/providers/storage/paths";
 import { upload } from "@/providers/storage/r2";
 import { NonRetriableError } from "inngest";
+import { assertBudget } from "@/agents/budget";
+import { markDelivered, wasDelivered } from "@/agents/weekly/task";
+import { PRICING } from "@/config/pricing";
 
 const MAX_POLLS = 24; // ~3 min
+/** The most one image here can cost: the picture, and one remake when Kie's first try fails */
+const MEDIA_IMAGE_ESTIMATE_USD = PRICING.kie.imagePerTask * 2;
 
 export const generateImage = inngest.createFunction(
   {
@@ -26,16 +31,20 @@ export const generateImage = inngest.createFunction(
     onFailure: async ({ event }) => {
       const { businessId } = event.data.event.data;
       const db = businessDb(businessId);
-      const msg = failureMessage(event.data.error);
-      // Nothing was made: its credits go back
-      if (event.data.event.data.creditKey) await refundCredits(businessId, event.data.event.data.creditKey);
+      // The image was made before the failure: its credits are used. Otherwise they go back.
+      const delivered = await wasDelivered(db, event.data.run_id).catch(() => false);
+      const msg = delivered ? `${failureMessage(event.data.error).replace(/\.?$/, ".")} It was made before this failed, so its credits were used.` : failureMessage(event.data.error);
+      if (!delivered && event.data.event.data.creditKey) await refundCredits(businessId, event.data.event.data.creditKey);
       await markFailed(db, event.data.event.data.mediaId, msg);
     },
   },
   { event: "media/generate-image" },
-  async ({ event, step }) => {
+  async ({ event, step, runId }) => {
     const { businessId } = event.data;
     const db = businessDb(businessId);
+
+    // The pause switch and the monthly safety limit, with room for this image, before anything is paid for
+    await step.run("check-limits", () => assertBudget(db, MEDIA_IMAGE_ESTIMATE_USD).catch(toInngestError));
 
     const media = await step.run("load-media", () => getMedia(db, event.data.mediaId));
     if (!media.idea) throw new NonRetriableError("No idea provided");
@@ -69,6 +78,8 @@ export const generateImage = inngest.createFunction(
     }
     if (!imageUrl) throw new NonRetriableError("This took too long. Try again.");
     const finalUrl = imageUrl;
+    // The image exists and is paid for: from here its credits are used, even if saving it fails
+    await step.run("delivered", () => markDelivered({ agent: "producer", businessId, mediaId: media.id, inngestRunId: runId }, "The image is made: its credits are used"));
 
     // Our code draws the logo onto the photo, then the file goes to our storage
     const storageKey = await step.run("store", async () => {

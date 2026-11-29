@@ -110,6 +110,7 @@ export function assembleBible(core: BibleCore, audience: Audience, book: SourceB
     content: stripLabelsDeep({
       positioning,
       value_prop: valueProp,
+      brand_story: core.brandStory ? toClaim(core.brandStory) : null,
       tone_guide: {
         summary: toneSummary,
         traits: claims(core.tone.traits),

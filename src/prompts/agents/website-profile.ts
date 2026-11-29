@@ -31,6 +31,11 @@ export const profileFactsSchema = z.object({
     .enum(["product", "service"])
     .nullish()
     .transform((v) => v ?? null),
+  isPlace: z
+    .boolean()
+    .nullish()
+    .catch(null)
+    .transform((v) => v ?? null),
   countries: strings(5).transform((codes) => codes.map((c) => c.toUpperCase()).filter(isCountryCode)),
   cities: strings(5),
   language: z
@@ -71,6 +76,7 @@ Rules:
 - name: the business or brand name as written.
 - description: 2–3 plain sentences on what the business sells, to whom, and what makes it different, using only facts from the pages. Written in English.
 - businessType: "product" when it sells products (a shop), "service" when it sells work done for clients.
+- isPlace: true when customers come to the business's own premises to use what it sells (a cafe, restaurant, bar, gym, studio, salon, spa, hotel); false for shops that only sell online and for work done at the client's place; null when unclear.
 - countries: ISO 3166 two-letter codes of where it sells or ships, main market first (where it is based, its address, its currency).
 - cities: cities where it has a shop, studio or office.
 - language: the two-letter code of the language the site is written in.
@@ -83,7 +89,7 @@ Rules:
 - logoUrl: the link of the business's logo image if one of the pages shows it, else null.
 
 Return JSON:
-{ "name": string | null, "description": string | null, "businessType": "product" | "service" | null, "countries": string[], "cities": string[], "language": string | null, "currency": string | null, "industry": string | null, "shopUrl": string | null, "whatsapp": string | null, "bookingUrl": string | null, "phone": string | null, "disclaimers": string[], "tone": { "formal": number, "playful": number, "bold": number, "technical": number } | null, "logoUrl": string | null }`;
+{ "name": string | null, "description": string | null, "businessType": "product" | "service" | null, "isPlace": boolean | null, "countries": string[], "cities": string[], "language": string | null, "currency": string | null, "industry": string | null, "shopUrl": string | null, "whatsapp": string | null, "bookingUrl": string | null, "phone": string | null, "disclaimers": string[], "tone": { "formal": number, "playful": number, "bold": number, "technical": number } | null, "logoUrl": string | null }`;
 
 /** Text sent per page; about 5 pages fit in one call. */
 const MAX_PAGE_CHARS = 5_000;

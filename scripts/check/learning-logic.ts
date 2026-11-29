@@ -102,7 +102,7 @@ check("hourSlot: local hour of the post", () => {
 check("tagsOf: plan tags, manual posts get format and time only", () => {
   const item = { id: "i", angle: "3 sofa mistakes", hook_type: "mistake", hook_text: "Stop", format: "carousel", framework: "pas", levers: ["value", "curiosity"], pillar_id: "p", persona_id: "q" };
   const tags = tagsOf(item, "carousel", "2026-11-02T09:00:00Z", "UTC");
-  assert.deepEqual(tags.map((t) => t.dimension).sort(), ["angle", "format", "framework", "hook_type", "lever", "lever", "persona", "pillar", "time_slot"]);
+  assert.deepEqual(tags.map((t) => t.dimension).sort(), ["angle", "format", "framework", "hook_type", "lever", "lever", "persona", "pillar", "subject_kind", "time_slot"]);
   const manual = tagsOf(null, "image", "2026-11-02T09:00:00Z", "UTC");
   assert.deepEqual(manual, [
     { dimension: "time_slot", value: "09:00" },

@@ -41,10 +41,11 @@ export const MAX_GOALS = 2;
 export const CONTENT_MIXES = ["images", "mostly-images", "balanced", "mostly-videos"] as const;
 export type ContentMix = (typeof CONTENT_MIXES)[number];
 
-export const IMAGE_STYLES = ["product", "life", "people", "promo", "tips", "review", "ba", "bts"] as const;
+// The last ones are about brand subjects (the place, a collection, an experience, the story): see SUBJECT_STYLES
+export const IMAGE_STYLES = ["product", "life", "people", "promo", "tips", "review", "ba", "bts", "atmosphere", "collection", "ritual"] as const;
 export type ImageStyle = (typeof IMAGE_STYLES)[number];
 
-export const VIDEO_STYLES = ["showcase", "faceless", "talking", "ugc", "howto", "bts", "ba", "slides"] as const;
+export const VIDEO_STYLES = ["showcase", "faceless", "talking", "ugc", "howto", "bts", "ba", "slides", "film", "atmosphere", "walkthrough", "ritual", "collection"] as const;
 export type VideoStyle = (typeof VIDEO_STYLES)[number];
 
 /** Picks per list; the order is the client's priority. */
@@ -60,6 +61,11 @@ export const VIDEO_STYLE_SOUND: Record<VideoStyle, "music" | "voice_music" | "vo
   bts: "natural",
   ba: "music",
   slides: "music",
+  film: "voice_music",
+  atmosphere: "music",
+  walkthrough: "music",
+  ritual: "natural",
+  collection: "music",
 };
 
 /** What the chosen video styles need. No styles picked = Brandwright may use any, so both. */

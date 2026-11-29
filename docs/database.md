@@ -1,6 +1,6 @@
 # Database Schema
 
-32 business tables + `businesses`, plus `admins` and `credit_prices` (no business) in Supabase Postgres; files are in Cloudflare R2 (see File storage). This file describes every table and rule; `supabase/schema.sql` creates them.
+33 business tables + `businesses`, plus `admins` and `credit_prices` (no business) in Supabase Postgres; files are in Cloudflare R2 (see File storage). This file describes every table and rule; `supabase/schema.sql` creates them.
 
 ## The schema file
 
@@ -43,7 +43,7 @@ The admin panel's logins: `user_id` PK → `auth.users` (cascade), `created_at`.
 ## Credits
 
 ### `credit_prices` — new
-What each action costs: `action` PK (`onboarding`, `brand_refresh`, `market_refresh`, `bible_regenerate`, `brand_video`, `week_plan`, `image_ad`, `image_ad_reference`, `carousel`, `text_post`, `video`, `video_copy`, `video_720p`, `video_copy_720p`, `social_account`), `credits`, `label`, `sort`, `updated_at`. Every login reads it; only the server (the admin panel's Prices) changes it. Not per business.
+What each action costs: `action` PK (`onboarding`, `brand_refresh`, `market_refresh`, `bible_regenerate`, `brand_subjects`, `brand_video`, `week_plan`, `image_ad`, `image_ad_reference`, `carousel`, `text_post`, `video`, `video_copy`, `video_720p`, `video_copy_720p`, `social_account`), `credits`, `label`, `sort`, `updated_at`. Every login reads it; only the server (the admin panel's Prices) changes it. Not per business.
 
 ### `credit_ledger` — new
 Every change to a balance: `id`, `business_id` (cascade), `kind` (`topup`: an admin added credits; `adjust`: an admin removed some; `charge`: an action used them; `refund`: a charge given back), `credits` (+ added, - taken), `balance` (after this row, never below 0), `action` (`credit_prices.action`; null for top-ups), `label` (what the client sees, e.g. "Image ad · Summer sale"), `ref_id` (the slot, plan, media item, research run or asset), `amount_usd` (what was paid for a top-up, optional), `note` (admins only), `key` (unique per business: the same key is charged once), `refund_of` → the charge a refund gives back (unique), `created_by` → the admin (`on delete set null`), `created_at`. A logged-in business reads its own rows, but not `note`, `key` or `created_by` (column grants); only the server writes them (no insert, update or delete grants).
@@ -62,6 +62,7 @@ The client's onboarding answers. Every agent reads it first.
 | `name`, `logo_key`, `website` | text | Kept |
 | `description` | text | Replaces `about`. 2–3 lines, max 1,500 chars |
 | `business_type` | text | `product` \| `service` — picks the products or services step |
+| `is_place` | boolean | Customers come to the business's own place (onboarding's "A place people visit"): brand subjects come first in its business step. `business_type` still says what people pay for |
 | `language` | text | Default `en`. Copy and voice language |
 | `timezone` | text | e.g. `Asia/Kolkata` |
 | `countries` | text[] | ISO 3166-1 codes in priority order (first = main market), e.g. `{MT,IT}`. Names via `countryName()` in `src/config/countries.ts` |
@@ -121,7 +122,7 @@ Versioned strategy document. Only one row per business can be `approved` (partia
 | `id` | uuid PK | |
 | `version` | int | Increments on each edit; unique per business |
 | `status` | text | `draft` \| `approved` \| `superseded` |
-| `content` | jsonb | `positioning, value_prop, tone_guide {summary, traits, examples}, visual_rules, offer_stack [{offeringId, name, role, pitch, pending}], do_dont {do, dont}, never_say, personas, pillars, note`. Every statement is a claim `{text, sources}`; schema in `src/core/brand/bible.ts` |
+| `content` | jsonb | `positioning, value_prop, brand_story (optional claim; older versions have none), tone_guide {summary, traits, examples}, visual_rules, offer_stack [{offeringId, name, role, pitch, pending}], do_dont {do, dont}, never_say, personas, pillars, note`. Every statement is a claim `{text, sources}` (refs like `chunk:<id>`, `offering:<id>`, `subject:<id>`); schema in `src/core/brand/bible.ts` |
 | `approved_at`, `created_at` | timestamptz | |
 
 ### `personas` — new
@@ -148,6 +149,19 @@ Products and services in one table (replaces `business_profile.products`).
 | `source_id` | uuid FK → `brand_sources` | Page it was found on (null = entered by the client). |
 | `verified` | boolean | `true` for client rows. Extracted rows start `active = false, verified = false`; confirm sets both true, reject keeps `active = false, verified = true` |
 
+### `brand_subjects` — new
+What a brand can be shown through besides what it sells. A post is about an offering, a subject, or both (`plan_items.subject_id`, `media.subject_id`). Any business can have them; a place leads with them.
+
+| Column | Type | Notes |
+|---|---|---|
+| `id` | uuid PK | |
+| `kind` | text | `space` (the place itself) \| `collection` (a group of offerings) \| `experience` (a class, a ritual, personal training) \| `story` (the whole brand) |
+| `name`, `description` | text | In the client's or the website's words |
+| `highlights` | text[] | What makes it special |
+| `offering_ids` | uuid[] | The offerings in a collection or behind an experience. An array can't have a foreign key, so trigger `check_subject_offerings` rejects an id that isn't the same business's offering; readers ignore archived ones |
+| `is_hero`, `priority` | boolean, smallint | |
+| `active`, `source_id`, `verified` | | Same rules as `offerings`: found rows wait (`active = false, verified = false`), archived instead of deleted |
+
 ### `offers` — new
 `id`, `offering_id` (null = store-wide), `title`, `details`, `code`, `starts_at`, `ends_at`, `active`, `source_id`, `verified` (same rules as `offerings`). Urgency copy is allowed only while an active offer backs it.
 
@@ -155,11 +169,12 @@ Products and services in one table (replaces `business_profile.products`).
 `id`, `offering_id` (null = whole business), `source_id`, `kind` (`review`\|`testimonial`\|`case_study`\|`stat`\|`award`\|`certification`), `content`, `author`, `rating` (0–5), `verified`.
 
 ### `brand_assets` — new
-`id`, `offering_id`, `source_id` (the website page a found photo came from), `kind` (`product_photo`\|`team`\|`location`\|`work`\|`reference_video`\|`doc`\|`person`\|`reference_image`\|`general`), `storage_key`, `ai_description` (one line about a photo, or a video's summary), `tags`, `analysis`.
+`id`, `offering_id`, `source_id` (the website page a found photo came from), `kind` (`product_photo`\|`team`\|`location`\|`work`\|`reference_video`\|`doc`\|`person`\|`reference_image`\|`general`), `storage_key`, `subject_id` (the brand subject a photo mainly shows; a video's moments carry their own `subjectId` in `analysis`), `ai_description` (one line about a photo, or a video's summary), `tags`, `analysis`, `photo_analysis`.
 
 - The client's own: `product_photo`, `team`, `location`, `work`, `person` (people who appear in posts), `general` (other own photos and videos). Ads use them directly or as reference images.
 - Other brands' posts the client likes (onboarding's "Reference posts and ads"): `reference_image`, `reference_video`. Studied for style and pacing, never used as the client's own. A video to copy for one post is a `reference_videos` row instead.
-- `analysis` (own videos only): `{duration, summary, orientation, moments: [{start, end, shows, shot, people, talking, product, quality, use, subject {x, y}, textArea, lines [{start, end, text}]}]}` from one read by the video watcher; `{error}` when the video couldn't be read; null for photos and videos not watched yet. Partial index `idx_brand_assets_unwatched` finds the unwatched ones.
+- `analysis` (own videos only): `{duration, summary, orientation, moments: [{start, end, shows, shot, people, talking, product, quality, use, subject {x, y}, textArea, lines [{start, end, text}], bestAt, still, subjectId}], stillsError?}` from one read by the video watcher; `bestAt` is the second of the moment's strongest frame (the middle when the watcher gave none inside it) and `still` the key of the JPEG kept there for moments of quality 3 or more (null when none; `stillsError` says why stills couldn't be kept); `subjectId` is the brand subject the moment shows (set by the subject suggestion only when empty, or by the client); `{error}` when the video couldn't be read; null for photos and videos not watched yet. Partial index `idx_brand_assets_unwatched` finds the unwatched ones.
+- `photo_analysis` (own photos only): `{angle (wide|medium|close-up|detail|flat-lay), light, people (none|hands|person|group), quality 1–5, hero}`, written with `ai_description` by the Visual Identity Analyst, so the best photo for a shot can be picked; null for videos and photos not described yet.
 
 ### `reference_videos` — new
 Every video the owner gave to copy ("Copy a video"). A video someone liked enough to copy says something about what works, so its breakdown is kept for good, for later learning. The file is not kept.
@@ -216,6 +231,7 @@ The core table: one row per slot with every creative decision.
 | `format` | text | `static` \| `carousel` \| `video` \| `text` |
 | `style` | text | The client's image or video style for the slot (`tips`, `showcase`…; `IMAGE_STYLES` / `VIDEO_STYLES` in `core/onboarding/options.ts`), picked by the Planner's code. Null for text posts and older plans |
 | `pillar_id`, `persona_id`, `offering_id`, `offer_id` | uuid FKs | |
+| `subject_id` | uuid FK → `brand_subjects` | The brand subject the post is about, with or without an offering |
 | `funnel_stage`, `objective` | text | |
 | `reference_image_key` | text | Image ads: an ad image the owner likes, `tmp/<business id>/reference/<id>.<ext>`; sent to the image model with the rest of the context (direct image ads). Gone after 7 days, then a redo is made without it |
 | `video_resolution` | text | Videos made by hand: `480p` or `720p` (check). Null = the default, 480p (`config/video-direct.ts`); every planned and Auto-create video is null. 720p is charged as `video_720p` / `video_copy_720p` |
@@ -252,9 +268,11 @@ Every asset, made by an agent or by hand (`plan_item_id` null for manual).
 | `voice_name`, `audio_style`, `character`, `language` | text | Video inputs (were schema drift) |
 | `plan_item_id` | uuid | Null for manual media |
 | `offering_id` | uuid | Replaces the `product` text column |
+| `subject_id` | uuid | The brand subject it shows (`brand_subjects`) |
 | `variant_of` | uuid | Regenerated version of another row |
 | `creative_spec` | jsonb | Everything needed to regenerate. Manual "Other" product: `{product_name}` |
 | `video_analysis` | jsonb | The video watcher's result |
+| `video_qa` | jsonb | A directed (brand-subject) video's quality check against its treatment: `{score, summary, shots: [{index, match: yes\|partly\|no, note}], drift: [{kind, note}], checkedAt}`, or `{error, checkedAt}` when the check couldn't run. Drift kinds in `core/creative/video-qa.ts` (`DRIFT_KINDS`). Null for every other video |
 | `cost_usd` | numeric | Sum of vendor costs |
 
 ### `media_files` — new
@@ -275,7 +293,7 @@ One row per target per day for the first 30 days: `post_target_id`, `captured_on
 `platform`, `account_id`, `captured_on` (unique together per business), `followers`, `raw`.
 
 ### `learnings` — new
-`dimension` (`baseline`\|`angle`\|`hook_type`\|`format`\|`style`\|`framework`\|`lever`\|`pillar`\|`persona`\|`time_slot`\|`ad_objective`\|`desire`\|`awareness_level`\|`style_modifier`), `value` (name, or id as text — no FK on purpose), `platform` (null = all), `sample_size`, `score` (1.0 = baseline), `confidence`, `insight`. Unique on `(business_id, dimension, value, platform)` with nulls not distinct. Baselines: `dimension = baseline`, `value = engagement_rate` or `views`, `score` = the median itself.
+`dimension` (`baseline`\|`angle`\|`hook_type`\|`format`\|`style`\|`framework`\|`lever`\|`pillar`\|`persona`\|`time_slot`\|`ad_objective`\|`desire`\|`awareness_level`\|`style_modifier`\|`subject_kind`), `value` (name, or id as text — no FK on purpose; for `subject_kind` a brand subject's kind, `offering` or `brand`), `platform` (null = all), `sample_size`, `score` (1.0 = baseline), `confidence`, `insight`. Unique on `(business_id, dimension, value, platform)` with nulls not distinct. Baselines: `dimension = baseline`, `value = engagement_rate` or `views`, `score` = the median itself.
 
 ### `feedback` — new
 `plan_item_id`, `media_id`, `action` (`approve`\|`reject`\|`edit`\|`regenerate`), `note`.
@@ -303,7 +321,7 @@ One row per agent step: `agent`, `run_id` (groups one workflow run, e.g. one onb
 ### `notifications` — new
 `kind` (`plan_ready`, `ad_ready`, `item_needs_review`, `plan_scheduled`, `post_failed`, `agent_stopped`, `budget_reached` (the monthly safety limit), `credits_low` (publishing paused by an unpaid account fee), `weekly_report`), `title`, `body`, `link` (app path), `read_at`, `created_at`, plus `email_status`, `email_to`, `email_error`, `emailed_at`.
 
-## Foreign keys (29)
+## Foreign keys (33)
 
 Every one also includes `business_id` (`(col, business_id) → parent (id, business_id)`), so it can only point inside the same business. RESTRICT is now NO ACTION (same error for a normal delete).
 
@@ -316,6 +334,8 @@ Every one also includes `business_id` (`(col, business_id) → parent (id, busin
 | `proof_items.source_id` | `brand_sources` | SET NULL |
 | `brand_assets.offering_id` | `offerings` | SET NULL |
 | `brand_assets.source_id` | `brand_sources` | SET NULL |
+| `brand_assets.subject_id` | `brand_subjects` | SET NULL |
+| `brand_subjects.source_id` | `brand_sources` | SET NULL |
 | `brand_sources.competitor_id` | `competitors` | CASCADE |
 | `brand_chunks.source_id` | `brand_sources` | CASCADE |
 | `content_plans.brand_bible_id` | `brand_bible` | RESTRICT |
@@ -326,11 +346,13 @@ Every one also includes `business_id` (`(col, business_id) → parent (id, busin
 | `reference_videos.offering_id` | `offerings` | SET NULL |
 | `reference_videos.media_id` | `media` | SET NULL |
 | `plan_items.offering_id` | `offerings` | SET NULL |
+| `plan_items.subject_id` | `brand_subjects` | SET NULL |
 | `plan_items.offer_id` | `offers` | SET NULL |
 | `plan_items.selected_media_id` | `media` | SET NULL |
 | `hook_library.plan_item_id` | `plan_items` | SET NULL |
 | `media.plan_item_id` | `plan_items` | SET NULL |
 | `media.offering_id` | `offerings` | SET NULL |
+| `media.subject_id` | `brand_subjects` | SET NULL |
 | `media.variant_of` | `media` | SET NULL |
 | `media_files.media_id` | `media` | CASCADE |
 | `posts.media_id` | `media` | RESTRICT |
@@ -353,6 +375,7 @@ Files live in R2, not Supabase Storage (the schema makes no storage bucket). Pub
 | `<business id>/brand/logo/<id>-on-light.png`, `-on-dark.png` | Logo versions made by the Visual Identity Analyst | `brand_kit.logo_variants` |
 | `<business id>/brand/photos/<asset id>.<ext>` | Products, people, place, work: uploads and photos from the website | `brand_assets` |
 | `<business id>/brand/videos/<asset id>.<ext>` | The client's own videos | `brand_assets` |
+| `<business id>/brand/videos/<asset id>-m<n>.jpg` | A still of moment n of a video, at its best frame (kept; deleted with the video) | `brand_assets.analysis.moments[n].still` |
 | `<business id>/brand/references/<id>.<ext>` | Posts and ads the client likes; reference images for "Create an ad" | `brand_assets`, `media.reference_image_key` |
 | `<business id>/media/<media id>/9x16.mp4`, `4x5.png`, `slide-01.png`… | Finished files of one media item: main size and renditions, slides. A redo adds `-r<round>` (a new name, so no cached copy of the old file shows) | `media.storage_key`, `media_files` (`rendition`, `slide`) |
 | `work/<business id>/<media id>/…` | In-between files: AI pictures and clips (`scene-<n>-r<round>.png/.mp4`), reveal pictures, voice per scene, music. **Deleted by R2 after 90 days** | `media_files` (`thumbnail`, `voice`, `music`) |
