@@ -15,6 +15,7 @@ import { KitTab } from "../components/KitTab";
 import { RefreshButton, RefreshProgress } from "../components/RefreshPanel";
 import { ResourceList } from "../components/resources/ResourceList";
 import { SuggestSubjectsButton } from "../components/SuggestSubjects";
+import { pageWidth } from "@/components/kit/styles";
 
 type Tab = "bible" | "offerings" | "subjects" | "offers" | "proof" | "assets" | "personas" | "pillars" | "competitors" | "kit";
 
@@ -144,7 +145,7 @@ export function BrandPage() {
   });
 
   return (
-    <div className="mx-auto flex max-w-[1240px] flex-col gap-7">
+    <div className={`${pageWidth} flex flex-col gap-7`}>
       <PageHeader title="Brand" description="Everything Brandwright knows about your brand. Agents only use what's here." actions={<RefreshButton />} />
       <RefreshProgress />
 

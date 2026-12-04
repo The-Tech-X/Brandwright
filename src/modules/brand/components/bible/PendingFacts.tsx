@@ -24,15 +24,18 @@ export function PendingFacts() {
   const act = (items: PendingFact[], accept: boolean) => decide.mutate({ items: items.map(({ kind, id }) => ({ kind, id })), accept });
 
   return (
-    <section className="flex flex-col gap-4 rounded-ob-lg border border-ob-warn/40 bg-ob-warn-soft p-6">
+    <section className="flex flex-col gap-4 rounded-ob-lg border border-ob-line bg-ob-surface p-6 shadow-ob-xs">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex items-start gap-3">
-          <span className="grid size-10 shrink-0 place-items-center rounded-full bg-ob-surface text-ob-warn">
+          <span className="grid size-10 shrink-0 place-items-center rounded-full bg-ob-warn-soft text-ob-warn">
             <SearchCheck size={19} />
           </span>
           <div className="flex flex-col gap-0.5">
-            <h2 className="m-0 text-[17px] font-bold tracking-tight">Found on your website · {pending.length} to confirm</h2>
-            <p className="m-0 text-sm text-ob-ink-soft">Agents only use what you confirm. Wrong or outdated? Reject it.</p>
+            <h2 className="m-0 flex flex-wrap items-center gap-2 text-[17px] font-bold tracking-tight">
+              Found on your website
+              <span className="rounded-full bg-ob-warn-soft px-2 py-0.5 text-xs font-bold text-ob-warn">{pending.length} to confirm</span>
+            </h2>
+            <p className="m-0 text-sm text-ob-muted">Agents only use what you confirm. Wrong or outdated? Reject it.</p>
           </div>
         </div>
         <button type="button" className={button({ variant: "secondary", size: "sm" })} disabled={decide.isPending} onClick={() => act(pending, true)}>
@@ -55,7 +58,7 @@ export function PendingFacts() {
                     <p className="m-0 flex flex-wrap items-center gap-2 text-[13px] text-ob-muted">
                       {item.detail && <span className="line-clamp-1">{item.detail}</span>}
                       {item.sourceUrl && (
-                        <a href={item.sourceUrl} target="_blank" rel="noreferrer" className="inline-flex shrink-0 items-center gap-1 font-semibold text-ob-primary hover:underline">
+                        <a href={item.sourceUrl} target="_blank" rel="noreferrer" className="inline-flex shrink-0 items-center gap-1 font-semibold text-ob-ink underline decoration-ob-line-strong underline-offset-2 hover:decoration-ob-ink">
                           Source <ExternalLink size={12} />
                         </a>
                       )}

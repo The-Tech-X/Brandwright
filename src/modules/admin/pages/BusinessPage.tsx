@@ -139,7 +139,7 @@ export function BusinessPage({ id }: { id: string }) {
               data={data.monthly}
               format={(n) => formatCredits(n)}
               series={[
-                { key: "used", label: "Credits used", color: "var(--color-ob-primary)" },
+                { key: "used", label: "Credits used", color: "var(--color-ob-brand)" },
                 { key: "added", label: "Credits added", color: "var(--color-ob-success)" },
               ]}
               height={200}

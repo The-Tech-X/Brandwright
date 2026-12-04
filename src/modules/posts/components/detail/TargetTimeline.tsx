@@ -33,7 +33,7 @@ export function TargetTimeline({ target }: { target: PostTarget }) {
           </span>
         </div>
         {target.url && (
-          <a href={target.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-ob-primary hover:underline">
+          <a href={target.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-ob-ink underline decoration-ob-line-strong underline-offset-2 hover:decoration-ob-ink">
             View live <ExternalLink size={13} />
           </a>
         )}

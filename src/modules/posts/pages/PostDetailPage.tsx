@@ -8,7 +8,7 @@ import { Alert } from "@/components/kit/Alert";
 import { ConfirmDialog } from "@/components/kit/ConfirmDialog";
 import { PageHeader } from "@/components/kit/PageHeader";
 import { Skeleton } from "@/components/kit/Skeleton";
-import { button } from "@/components/kit/styles";
+import { button, pageWidth } from "@/components/kit/styles";
 import { cn } from "@/lib/utils";
 import { TargetTimeline } from "../components/detail/TargetTimeline";
 import { PlatformMark } from "../components/PlatformMark";
@@ -43,7 +43,7 @@ export function PostDetailPage() {
 
   if (isLoading) {
     return (
-      <div className="mx-auto flex max-w-[1240px] flex-col gap-6">
+      <div className={`${pageWidth} flex flex-col gap-6`}>
         <Skeleton className="h-16 w-96" />
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
           <Skeleton className="h-[520px]" />
@@ -60,7 +60,7 @@ export function PostDetailPage() {
   const live = post.post_targets.filter((t) => t.status === "published").length;
 
   return (
-    <div className="mx-auto flex max-w-[1240px] flex-col gap-6">
+    <div className={`${pageWidth} flex flex-col gap-6`}>
       <PageHeader
         eyebrow="Post"
         title={<span className="line-clamp-2 text-[24px]">{postTitle(post)}</span>}

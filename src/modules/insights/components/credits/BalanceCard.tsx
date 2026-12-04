@@ -11,7 +11,7 @@ export function BalanceCard({ data, current }: { data: CreditsView; current: boo
     <section className="flex flex-col gap-5 rounded-ob-lg border border-ob-line bg-ob-surface p-5 shadow-ob-xs sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-5">
         <div className="flex items-start gap-3.5">
-          <span className={cn("grid size-12 shrink-0 place-items-center rounded-ob-md", low ? "bg-ob-warn-soft text-ob-warn" : "bg-ob-primary-soft text-ob-primary")}>
+          <span className={cn("grid size-12 shrink-0 place-items-center rounded-ob-md", low ? "bg-ob-warn-soft text-ob-warn" : "bg-ob-brand-soft text-ob-brand")}>
             <CreditIcon size={24} />
           </span>
           <div className="flex flex-col gap-1">

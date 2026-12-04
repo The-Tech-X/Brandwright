@@ -43,7 +43,7 @@ function OptionRow({ item, Indicator }: { item: DropdownOption; Indicator: typeo
         {item.label}
       </span>
       {item.hint && <span className="text-xs text-ob-faint">{item.hint}</span>}
-      <Indicator className="text-ob-primary">
+      <Indicator className="text-ob-brand">
         <Check size={15} strokeWidth={2.5} />
       </Indicator>
     </>

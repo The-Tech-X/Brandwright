@@ -31,7 +31,7 @@ export function CreditAmount({ value, size = 15, unit = false, signed = false, c
   const sign = signed && value > 0 ? "+" : "";
   return (
     <span className={cn("inline-flex items-center gap-1.5 tabular-nums", className)}>
-      <CreditIcon size={size} className="text-ob-primary" />
+      <CreditIcon size={size} className="text-ob-brand" />
       <span>
         {sign}
         {formatCredits(value)}

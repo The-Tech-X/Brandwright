@@ -16,6 +16,7 @@ import { BarList } from "../components/shared/BarList";
 import { StatTile } from "../components/shared/StatTile";
 import { BalanceCard } from "../components/credits/BalanceCard";
 import { CreditHistory } from "../components/credits/CreditHistory";
+import { pageWidth } from "@/components/kit/styles";
 
 const CATEGORY_ICON: Record<CreditCategory | "other", LucideIcon> = {
   images: Images,
@@ -46,8 +47,8 @@ export function CreditsPage() {
   const daily = useMemo(() => (data ? fillMonth(month, data.byDay) : []), [data, month]);
 
   return (
-    <div className="mx-auto flex max-w-[1240px] flex-col gap-6">
-      <PageHeader eyebrow="Insights" title="Credits" description="What your credits were used on. Months are in UTC." actions={<MonthPicker month={month} onChange={setMonth} />} />
+    <div className={`${pageWidth} flex flex-col gap-6`}>
+      <PageHeader title="Credits" description="What your credits were used on. Months are in UTC." actions={<MonthPicker month={month} onChange={setMonth} />} />
 
       {error && <Alert tone="error">{error.message}</Alert>}
 

@@ -125,7 +125,7 @@ export function AddBusinessModal({ open, onOpenChange }: { open: boolean; onOpen
               htmlFor="new-password"
               error={errors.password}
               hint={
-                <button type="button" className="inline-flex items-center gap-1 font-semibold text-ob-primary hover:underline" onClick={() => (setPassword(newPassword()), setShown(true))}>
+                <button type="button" className="inline-flex items-center gap-1 font-semibold text-ob-ink underline decoration-ob-line-strong underline-offset-2 hover:decoration-ob-ink" onClick={() => (setPassword(newPassword()), setShown(true))}>
                   <KeyRound size={13} /> Make one for me
                 </button>
               }

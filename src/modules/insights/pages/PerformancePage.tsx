@@ -6,7 +6,7 @@ import { Alert } from "@/components/kit/Alert";
 import { EmptyState } from "@/components/kit/EmptyState";
 import { PageHeader } from "@/components/kit/PageHeader";
 import { Skeleton } from "@/components/kit/Skeleton";
-import { button } from "@/components/kit/styles";
+import { button, pageWidth } from "@/components/kit/styles";
 import { useLearnNow, usePerformance } from "../hooks/useInsights";
 import { AudienceCard } from "../components/performance/AudienceCard";
 import { KpiRow } from "../components/performance/KpiRow";
@@ -30,9 +30,8 @@ export function PerformancePage() {
   const learn = useLearnNow();
 
   return (
-    <div className="mx-auto flex max-w-[1320px] flex-col gap-6">
+    <div className={`${pageWidth} flex flex-col gap-6`}>
       <PageHeader
-        eyebrow="Insights"
         title="Performance"
         description="How your posts do, and what Brandwright learns from them for next week's plan."
         actions={

@@ -58,7 +58,7 @@ export default function LoginPage() {
 
       <main className="flex items-center justify-center px-5 py-12 sm:px-8">
         <div className="flex w-full max-w-[400px] flex-col gap-8 animate-in fade-in slide-in-from-bottom-3 duration-500">
-          <Logo className="lg:hidden" />
+          <Logo animate className="lg:hidden" />
 
           <div className="flex flex-col gap-2">
             <h1 className="m-0 text-[30px] font-extrabold leading-tight tracking-tight">Welcome back</h1>

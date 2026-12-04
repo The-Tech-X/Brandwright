@@ -6,7 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeft, Images } from "lucide-react";
 import { EmptyState } from "@/components/kit/EmptyState";
 import { PageHeader } from "@/components/kit/PageHeader";
-import { button, numberBadge } from "@/components/kit/styles";
+import { button, numberBadge, pageWidth } from "@/components/kit/styles";
 import { useAccounts } from "@/modules/accounts/hooks/useAccounts";
 import { AccountPicker, unsupportedReason } from "../components/composer/AccountPicker";
 import { CaptionEditor } from "../components/composer/CaptionEditor";
@@ -138,7 +138,7 @@ export function CreatePostPage() {
 
   if (!mediaId) {
     return (
-      <div className="mx-auto flex max-w-[1240px] flex-col gap-6">
+      <div className={`${pageWidth} flex flex-col gap-6`}>
         <PageHeader title="New post" actions={back} />
         <EmptyState
           icon={Images}
@@ -157,7 +157,7 @@ export function CreatePostPage() {
   const activeAccount = picked.find((a) => a.platform === current);
 
   return (
-    <div className="mx-auto flex max-w-[1320px] flex-col gap-6">
+    <div className={`${pageWidth} flex flex-col gap-6`}>
       <PageHeader
         eyebrow={draftId ? "Draft" : "New post"}
         title={draftId ? "Finish your draft" : "Create a post"}

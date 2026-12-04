@@ -33,7 +33,7 @@ export function MobileTopBar() {
         </Link>
         <Link href="/notifications" aria-label={unread ? `Notifications, ${unread} unread` : "Notifications"} className={cn(button({ variant: "quiet", size: "icon" }), "relative")}>
           <Bell size={19} />
-          {unread > 0 && <span className="absolute right-1.5 top-1.5 size-2 rounded-full bg-ob-danger ring-2 ring-ob-surface" />}
+          {unread > 0 && <span className="absolute right-1.5 top-1.5 size-2 rounded-full bg-ob-brand ring-2 ring-ob-surface" />}
         </Link>
       </header>
 
@@ -42,7 +42,7 @@ export function MobileTopBar() {
           <Dialog.Backdrop className="fixed inset-0 z-40 bg-ob-dark/45 backdrop-blur-[2px] transition-opacity duration-200 data-[ending-style]:opacity-0 data-[starting-style]:opacity-0 lg:hidden" />
           <Dialog.Popup
             className={cn(
-              "fixed bottom-0 left-0 top-0 z-50 flex w-[min(300px,86vw)] flex-col bg-ob-surface font-ob text-ob-ink shadow-ob-md outline-none lg:hidden",
+              "ob-on-dark fixed bottom-0 left-0 top-0 z-50 flex w-[min(300px,86vw)] flex-col bg-ob-dark font-ob text-ob-ink shadow-ob-md outline-none lg:hidden",
               "transition-transform duration-200 ease-out data-[ending-style]:-translate-x-full data-[starting-style]:-translate-x-full"
             )}
           >

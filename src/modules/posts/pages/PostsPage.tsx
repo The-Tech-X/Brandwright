@@ -8,7 +8,7 @@ import { ConfirmDialog } from "@/components/kit/ConfirmDialog";
 import { EmptyState } from "@/components/kit/EmptyState";
 import { PageHeader } from "@/components/kit/PageHeader";
 import { Skeleton } from "@/components/kit/Skeleton";
-import { button } from "@/components/kit/styles";
+import { button, pageWidth } from "@/components/kit/styles";
 import { PostCard } from "../components/PostCard";
 import { PostsStats } from "../components/PostsStats";
 import { PostsToolbar } from "../components/PostsToolbar";
@@ -72,7 +72,7 @@ export function PostsPage() {
   );
 
   return (
-    <div className="mx-auto flex max-w-[1240px] flex-col gap-6">
+    <div className={`${pageWidth} flex flex-col gap-6`}>
       <PageHeader title="Posts" description="Everything you've scheduled, published or saved, and how it went on each account." actions={newPost} />
 
       {error ? (

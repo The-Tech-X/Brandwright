@@ -59,7 +59,7 @@ export function ProgressStep() {
   return (
     <main className={cn(container, "flex max-w-[1180px] flex-col gap-5 pb-16 pt-8")}>
       <section className={cn(card, "items-start gap-3")}>
-        <span className="text-[13px] font-bold uppercase tracking-[0.06em] text-ob-primary">Getting to know {name || "your brand"}</span>
+        <span className="text-[13px] font-bold uppercase tracking-[0.06em] text-ob-brand-ink">Getting to know {name || "your brand"}</span>
         <div className="flex w-full flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <span className="grid size-11 shrink-0 place-items-center rounded-full bg-ob-primary-soft text-ob-primary" aria-hidden="true">

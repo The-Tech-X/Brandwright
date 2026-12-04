@@ -60,114 +60,50 @@
 @theme {
   --font-ob: var(--font-jakarta), system-ui, -apple-system, "Segoe UI", sans-serif;
 
-  --color-ob-bg: #f5f6f8;
+  /* Red, white and black. Red is the brand (logo, active tab, eyebrows, focus); black is the action (main buttons). */
+  --color-ob-bg: #f5f5f6;
   --color-ob-surface: #ffffff;
-  --color-ob-sunken: #f5f6f8;
-  --color-ob-ink: #15171c;
-  --color-ob-ink-soft: #2b2f38;
-  --color-ob-muted: #555b69;
-  --color-ob-faint: #8a909c;
-  --color-ob-line: #e2e5eb;
-  --color-ob-line-strong: #b9bec9;
-  --color-ob-primary: #2f45c5;
-  --color-ob-primary-hover: #2638a8;
-  --color-ob-primary-ink: #1f2f94;
-  --color-ob-primary-soft: #edf0fc;
+  --color-ob-sunken: #f4f4f5;
+  --color-ob-ink: #0b0b0d;
+  --color-ob-ink-soft: #27272a;
+  --color-ob-muted: #52525b;
+  --color-ob-faint: #8a8a93;
+  --color-ob-line: #e4e4e7;
+  --color-ob-line-strong: #c9c9cf;
+  --color-ob-primary: #0b0b0d;
+  --color-ob-primary-hover: #27272a;
+  --color-ob-primary-ink: #0b0b0d;
+  --color-ob-primary-soft: #f1f1f3;
   --color-ob-on-primary: #ffffff;
-  --color-ob-focus: rgb(47 69 197 / 0.18);
+  --color-ob-focus: rgb(224 36 47 / 0.22);
+  --color-ob-brand: #e0242f;
+  --color-ob-brand-hover: #c81e28;
+  --color-ob-brand-ink: #c21b26;
+  --color-ob-brand-soft: #fdecee;
+  --color-ob-on-brand: #ffffff;
   --color-ob-success: #1b6e45;
   --color-ob-success-soft: #e7f4ec;
   --color-ob-warn: #9a4708;
   --color-ob-warn-soft: #fdf1e6;
-  --color-ob-danger: #b42318;
-  --color-ob-danger-soft: #fef0ef;
-  --color-ob-dark: #15171c;
+  /* Errors are deep crimson and always carry an icon, so they never read as the brand red */
+  --color-ob-danger: #b5141f;
+  --color-ob-danger-soft: #fbeaeb;
+  --color-ob-dark: #0b0b0d;
   --color-ob-on-dark: #ffffff;
-  --color-ob-on-dark-soft: #d3d6de;
+  --color-ob-on-dark-soft: #d4d4d8;
 
   --radius-ob: 10px;
   --radius-ob-md: 14px;
   --radius-ob-lg: 16px;
 
-  --shadow-ob-xs: 0 1px 2px rgb(21 23 28 / 0.04);
-  --shadow-ob-sm: 0 1px 3px rgb(21 23 28 / 0.06), 0 1px 2px rgb(21 23 28 / 0.04);
-  --shadow-ob-md: 0 12px 32px rgb(21 23 28 / 0.12), 0 2px 6px rgb(21 23 28 / 0.06);
+  --shadow-ob-xs: 0 1px 2px rgb(11 11 13 / 0.04);
+  --shadow-ob-sm: 0 1px 3px rgb(11 11 13 / 0.06), 0 1px 2px rgb(11 11 13 / 0.04);
+  --shadow-ob-md: 0 16px 40px rgb(11 11 13 / 0.12), 0 2px 6px rgb(11 11 13 / 0.06);
 }
 
-/* ─── Color Tokens ─────────────────────────────────────────────── */
+/* ─── shadcn variables (used by shadcn/tailwind.css) ─────────── */
 
 :root {
-  /* Primary — VS Code blue, used for buttons + active states only */
-  --color-primary: #0078D4;
-  --color-primary-hover: #106EBE;
-  --color-primary-active: #005A9E;
-  --color-primary-subtle: rgba(0, 120, 212, 0.08);
-  --color-primary-border: rgba(0, 120, 212, 0.24);
-
-  /* Backgrounds — layered, never all-white */
-  --color-page: #F5F6F8;
-  --color-surface: #FFFFFF;
-  --color-surface-raised: #FFFFFF;
-  --color-surface-sunken: #EDEEF1;
-  --color-surface-hover: #F0F1F4;
-
-  /* Sidebar */
-  --color-sidebar: #1E1E2D;
-  --color-sidebar-hover: #2A2A3D;
-  --color-sidebar-active: rgba(0, 120, 212, 0.18);
-  --color-sidebar-text: #A2A3B7;
-  --color-sidebar-text-active: #FFFFFF;
-
-  /* Borders */
-  --color-border: #DCDFE4;
-  --color-border-strong: #C4C7CE;
-  --color-border-subtle: #ECEDF0;
-
-  /* Text */
-  --color-text: #1A1D26;
-  --color-text-muted: #5E6270;
-  --color-text-secondary: #8B8FA2;
-  --color-text-disabled: #B0B3C0;
-  --color-text-on-primary: #FFFFFF;
-
-  /* Semantic */
-  --color-success: #18A058;
-  --color-success-bg: rgba(24, 160, 88, 0.10);
-  --color-success-border: rgba(24, 160, 88, 0.30);
-
-  --color-danger: #E5484D;
-  --color-danger-bg: rgba(229, 72, 77, 0.08);
-  --color-danger-border: rgba(229, 72, 77, 0.24);
-
-  --color-warning: #E8A317;
-  --color-warning-bg: rgba(232, 163, 23, 0.10);
-  --color-warning-border: rgba(232, 163, 23, 0.30);
-
-  --color-info: #3B82F6;
-  --color-info-bg: rgba(59, 130, 246, 0.08);
-  --color-info-border: rgba(59, 130, 246, 0.24);
-
-  /* Radius */
-  --radius-sm: 6px;
-  --radius-md: 8px;
-  --radius-lg: 12px;
-  --radius-xl: 16px;
-  --radius-full: 9999px;
-
-  /* Shadows — layered for depth */
-  --shadow-xs: 0 1px 2px rgba(16, 24, 40, 0.05);
-  --shadow-sm: 0 1px 3px rgba(16, 24, 40, 0.06), 0 1px 2px rgba(16, 24, 40, 0.04);
-  --shadow-md: 0 4px 8px -2px rgba(16, 24, 40, 0.06), 0 2px 4px -2px rgba(16, 24, 40, 0.04);
-  --shadow-lg: 0 12px 24px -4px rgba(16, 24, 40, 0.08), 0 4px 8px -2px rgba(16, 24, 40, 0.04);
-  --shadow-xl: 0 24px 48px -12px rgba(16, 24, 40, 0.12);
-
-  /* Layout */
-  --sidebar-width: 240px;
-  --navbar-height: 56px;
-
-  /* Transitions */
-  --transition-fast: 120ms ease;
-  --transition-normal: 200ms ease;
   --background: oklch(1 0 0);
   --foreground: oklch(0.145 0 0);
   --card: oklch(1 0 0);
@@ -217,71 +153,11 @@ html {
 
 body {
   margin: 0;
-  background: var(--color-page);
-  color: var(--color-text);
-  font-family: var(--font-sans), system-ui, -apple-system, sans-serif;
+  background: var(--color-ob-bg);
+  color: var(--color-ob-ink);
+  font-family: var(--font-ob);
   font-size: 14px;
   line-height: 1.5;
-}
-
-/* ─── Utility Classes (hand-written, unlayered — wins over Tailwind) ── */
-
-/* Backgrounds */
-.bg-page { background-color: var(--color-page); }
-.bg-surface { background-color: var(--color-surface); }
-.bg-surface-raised { background-color: var(--color-surface-raised); }
-.bg-surface-sunken { background-color: var(--color-surface-sunken); }
-.bg-surface-hover { background-color: var(--color-surface-hover); }
-.bg-sidebar { background-color: var(--color-sidebar); }
-.bg-primary { background-color: var(--color-primary); }
-.bg-primary-subtle { background-color: var(--color-primary-subtle); }
-.bg-success { background-color: var(--color-success); }
-.bg-success-bg { background-color: var(--color-success-bg); }
-.bg-danger { background-color: var(--color-danger); }
-.bg-danger-bg { background-color: var(--color-danger-bg); }
-.bg-warning-bg { background-color: var(--color-warning-bg); }
-.bg-info-bg { background-color: var(--color-info-bg); }
-
-/* Text */
-.text-primary { color: var(--color-primary); }
-.text-text { color: var(--color-text); }
-.text-muted { color: var(--color-text-muted); }
-.text-secondary { color: var(--color-text-secondary); }
-.text-disabled { color: var(--color-text-disabled); }
-.text-on-primary { color: var(--color-text-on-primary); }
-.text-success { color: var(--color-success); }
-.text-danger { color: var(--color-danger); }
-.text-warning { color: var(--color-warning); }
-.text-info { color: var(--color-info); }
-.text-sidebar { color: var(--color-sidebar-text); }
-.text-sidebar-active { color: var(--color-sidebar-text-active); }
-
-/* Borders */
-.border-default { border-color: var(--color-border); }
-.border-strong { border-color: var(--color-border-strong); }
-.border-subtle { border-color: var(--color-border-subtle); }
-.border-primary { border-color: var(--color-primary); }
-.border-danger { border-color: var(--color-danger); }
-.border-success { border-color: var(--color-success); }
-
-/* Radius */
-.rounded-sm { border-radius: var(--radius-sm); }
-.rounded-md { border-radius: var(--radius-md); }
-.rounded-lg { border-radius: var(--radius-lg); }
-.rounded-xl { border-radius: var(--radius-xl); }
-
-/* Shadows */
-.shadow-xs { box-shadow: var(--shadow-xs); }
-.shadow-sm { box-shadow: var(--shadow-sm); }
-.shadow-md { box-shadow: var(--shadow-md); }
-.shadow-lg { box-shadow: var(--shadow-lg); }
-.shadow-xl { box-shadow: var(--shadow-xl); }
-
-/* ─── Focus Ring ───────────────────────────────────────────────── */
-
-.focus-ring:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 2px var(--color-surface), 0 0 0 4px var(--color-primary);
 }
 
 /* ─── Form Resets ──────────────────────────────────────────────── */
@@ -321,12 +197,12 @@ body {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: var(--color-border);
-  border-radius: var(--radius-full);
+  background: var(--color-ob-line-strong);
+  border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: var(--color-border-strong);
+  background: var(--color-ob-faint);
 }
 
 .dark {
@@ -376,38 +252,105 @@ body {
 }
 /* ─── Dark theme ───────────────────────────────────────────────── */
 /* <html class="dark"> (set by the account menu, remembered per browser) swaps the ob-* colours.
-   Contrast is kept at WCAG AA: in dark mode the primary is lighter and text on it is dark. */
+   Contrast is kept at WCAG AA: in dark mode the main buttons are white with dark text. */
 
 html.dark {
   color-scheme: dark;
-  /* Older page tokens (body background behind everything) */
-  --color-page: #0f1115;
-  --color-text: #eceef2;
-  --color-ob-bg: #0f1115;
-  --color-ob-surface: #171a20;
-  --color-ob-sunken: #12151a;
-  --color-ob-ink: #eceef2;
-  --color-ob-ink-soft: #d4d7de;
-  --color-ob-muted: #a3a9b5;
-  --color-ob-faint: #737a88;
-  --color-ob-line: #272c35;
-  --color-ob-line-strong: #3b424e;
-  --color-ob-primary: #7b8cf5;
-  --color-ob-primary-hover: #93a1f8;
-  --color-ob-primary-ink: #b8c2fb;
-  --color-ob-primary-soft: #1d2340;
-  --color-ob-on-primary: #0f1115;
-  --color-ob-focus: rgb(123 140 245 / 0.3);
+  --color-ob-bg: #0b0b0d;
+  --color-ob-surface: #141417;
+  --color-ob-sunken: #0f0f12;
+  --color-ob-ink: #f4f4f5;
+  --color-ob-ink-soft: #d4d4d8;
+  --color-ob-muted: #a1a1aa;
+  --color-ob-faint: #71717a;
+  --color-ob-line: #26262b;
+  --color-ob-line-strong: #3f3f46;
+  --color-ob-primary: #f4f4f5;
+  --color-ob-primary-hover: #ffffff;
+  --color-ob-primary-ink: #fafafa;
+  --color-ob-primary-soft: #1f1f23;
+  --color-ob-on-primary: #0b0b0d;
+  --color-ob-focus: rgb(255 77 87 / 0.35);
+  --color-ob-brand: #e0242f;
+  --color-ob-brand-hover: #ee3a44;
+  --color-ob-brand-ink: #ff6b73;
+  --color-ob-brand-soft: #2a1013;
+  --color-ob-on-brand: #ffffff;
   --color-ob-success: #4cc38a;
   --color-ob-success-soft: #11261b;
   --color-ob-warn: #f0a35a;
   --color-ob-warn-soft: #2b1e10;
-  --color-ob-danger: #f2766b;
-  --color-ob-danger-soft: #2d1513;
-  --color-ob-dark: #08090c;
+  --color-ob-danger: #ff6b73;
+  --color-ob-danger-soft: #2a1214;
+  --color-ob-dark: #050506;
   --color-ob-on-dark: #ffffff;
-  --color-ob-on-dark-soft: #c9cdd6;
+  --color-ob-on-dark-soft: #c9c9cf;
   --shadow-ob-xs: 0 1px 2px rgb(0 0 0 / 0.35);
   --shadow-ob-sm: 0 1px 3px rgb(0 0 0 / 0.45), 0 1px 2px rgb(0 0 0 / 0.3);
-  --shadow-ob-md: 0 12px 32px rgb(0 0 0 / 0.55), 0 2px 6px rgb(0 0 0 / 0.35);
+  --shadow-ob-md: 0 16px 40px rgb(0 0 0 / 0.6), 0 2px 6px rgb(0 0 0 / 0.35);
+}
+
+/* Always-dark areas (the sidebar, the splash screen, the login panel): the same dark values on one element,
+   so they stay black in the light theme too. Popovers render in a portal, so they keep the page's theme. */
+.ob-on-dark {
+  color-scheme: dark;
+  --color-ob-bg: #0b0b0d;
+  --color-ob-surface: #141417;
+  --color-ob-sunken: #0f0f12;
+  --color-ob-ink: #f4f4f5;
+  --color-ob-ink-soft: #d4d4d8;
+  --color-ob-muted: #a1a1aa;
+  --color-ob-faint: #71717a;
+  --color-ob-line: #26262b;
+  --color-ob-line-strong: #3f3f46;
+  --color-ob-primary: #f4f4f5;
+  --color-ob-primary-hover: #ffffff;
+  --color-ob-primary-ink: #fafafa;
+  --color-ob-primary-soft: #1f1f23;
+  --color-ob-on-primary: #0b0b0d;
+  --color-ob-focus: rgb(255 77 87 / 0.35);
+  --color-ob-brand: #e0242f;
+  --color-ob-brand-hover: #ee3a44;
+  --color-ob-brand-ink: #ff6b73;
+  --color-ob-brand-soft: #2a1013;
+  --color-ob-on-brand: #ffffff;
+  --color-ob-success: #4cc38a;
+  --color-ob-success-soft: #11261b;
+  --color-ob-warn: #f0a35a;
+  --color-ob-warn-soft: #2b1e10;
+  --color-ob-danger: #ff6b73;
+  --color-ob-danger-soft: #2a1214;
+  --color-ob-dark: #050506;
+  --color-ob-on-dark: #ffffff;
+  --color-ob-on-dark-soft: #c9c9cf;
+  --shadow-ob-xs: 0 1px 2px rgb(0 0 0 / 0.35);
+  --shadow-ob-sm: 0 1px 3px rgb(0 0 0 / 0.45), 0 1px 2px rgb(0 0 0 / 0.3);
+  --shadow-ob-md: 0 16px 40px rgb(0 0 0 / 0.6), 0 2px 6px rgb(0 0 0 / 0.35);
+}
+
+/* ─── Logo intro (LogoMark animate) ────────────────────────────── */
+/* Corners lock on, the red box snaps in, the B wipes in along the blade's line, then the blade cuts. */
+
+.bw-animate .bw-c1,
+.bw-animate .bw-c2,
+.bw-animate .bw-box {
+  transform-box: fill-box;
+}
+.bw-animate .bw-c1 { animation: bw-c1 650ms cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+.bw-animate .bw-c2 { animation: bw-c2 650ms cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+.bw-animate .bw-box { transform-origin: center; animation: bw-box 500ms cubic-bezier(0.34, 1.56, 0.64, 1) 450ms both; }
+.bw-animate .bw-b { animation: bw-wipe 450ms cubic-bezier(0.7, 0, 0.3, 1) 800ms both; }
+.bw-animate .bw-blade { transform-box: fill-box; transform-origin: 0 0; animation: bw-blade 300ms cubic-bezier(0.7, 0, 0.3, 1) 1200ms both; }
+.bw-word { animation: bw-word 600ms cubic-bezier(0.2, 0.8, 0.2, 1) 1200ms both; }
+
+@keyframes bw-c1 { from { transform: translate(-9px, -9px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes bw-c2 { from { transform: translate(9px, 9px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes bw-box { 0% { transform: scale(0); } 70% { transform: scale(1.1); } 100% { transform: none; } }
+@keyframes bw-wipe { from { clip-path: polygon(0 0, 0 0, 0 0); } to { clip-path: polygon(0 0, 200% 0, 0 200%); } }
+@keyframes bw-blade { from { transform: scale(0); } to { transform: none; } }
+@keyframes bw-word { from { transform: translateY(110%); } to { transform: none; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .bw-animate *,
+  .bw-word { animation: none !important; }
 }

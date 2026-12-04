@@ -13,42 +13,43 @@ interface BoardProps {
   onOpen: (id: string) => void;
 }
 
-function DayHeader({ day, today }: { day: string; today: string }) {
+/** `short` (narrow rest-day columns) shows only the day of the month, e.g. "MON 30". */
+function DayHeader({ day, today, short = false }: { day: string; today: string; short?: boolean }) {
   const label = dayLabel(day);
   const isToday = day === today;
   return (
-    <div className="flex items-baseline justify-between gap-2 px-1.5 pt-1">
-      <span className={cn("text-[12px] font-bold uppercase tracking-[0.06em]", isToday ? "text-ob-primary" : "text-ob-muted")}>{label.weekday}</span>
-      <span className={cn("truncate text-[13px] font-bold tabular-nums", isToday ? "text-ob-primary" : "text-ob-ink")}>{isToday ? "Today" : label.date}</span>
+    <div className="flex min-w-0 flex-wrap items-baseline gap-x-1.5 px-1.5 pt-1">
+      <span className={cn("text-[11.5px] font-bold uppercase tracking-[0.08em]", isToday ? "text-ob-brand-ink" : "text-ob-muted")}>{label.weekday}</span>
+      <span className={cn("truncate text-[13px] font-bold tabular-nums", isToday ? "text-ob-brand-ink" : "text-ob-ink")}>{isToday ? "Today" : short ? label.date.split(" ")[0] : label.date}</span>
     </div>
   );
 }
 
 /**
- * The week. From md up: seven day columns (days with posts get more room than rest days); when
- * they don't fit, the board scrolls sideways inside its own box and snaps to days. On phones: a
+ * The week. From md up: seven day columns (days with posts get more room than rest days), sized to fit
+ * a laptop screen; on narrower screens the board scrolls sideways inside its own box and snaps to days. On phones: a
  * day-by-day list, with rest days folded into one line.
  */
 export function WeekBoard({ weekStart, items, today, timezone, onOpen }: BoardProps) {
   const days = weekDays(weekStart).map((day) => ({ day, slots: items.filter((i) => slotDay(i.slot_at, timezone) === day) }));
-  const columns = days.map((d) => (d.slots.length ? "minmax(176px,1fr)" : "minmax(112px,0.6fr)")).join(" ");
+  const columns = days.map((d) => (d.slots.length ? "minmax(128px,1fr)" : "minmax(72px,0.55fr)")).join(" ");
   const restDays = days.filter((d) => !d.slots.length);
 
   return (
     <>
       {/* Tablet and up: columns */}
       <div className="-mx-1 -mt-1 hidden snap-x snap-mandatory overflow-x-auto scroll-px-1 px-1 pb-2 pt-1 md:block">
-        <div className="grid gap-3" style={{ gridTemplateColumns: columns }}>
+        <div className="grid gap-2" style={{ gridTemplateColumns: columns }}>
           {days.map(({ day, slots }) => (
             <div
               key={day}
               className={cn(
-                "flex min-w-0 snap-start flex-col gap-3 rounded-ob-lg p-2",
-                day === today ? "bg-ob-primary-soft/60 ring-1 ring-ob-primary/25" : "bg-ob-sunken/60",
+                "flex min-w-0 snap-start flex-col gap-2.5 rounded-ob-lg p-1.5",
+                day === today ? "bg-ob-brand-soft/60 ring-1 ring-ob-brand/30" : "bg-ob-sunken",
                 day < today && "opacity-75"
               )}
             >
-              <DayHeader day={day} today={today} />
+              <DayHeader day={day} today={today} short={!slots.length} />
               {slots.length ? (
                 slots.map((item) => <SlotCard key={item.id} item={item} timezone={timezone} onOpen={() => onOpen(item.id)} />)
               ) : (

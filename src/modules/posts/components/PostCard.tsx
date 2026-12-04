@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Ban, Bot, ExternalLink, Pencil, Trash2 } from "lucide-react";
+import { Ban, Bot, CircleAlert, ExternalLink, Pencil, Trash2 } from "lucide-react";
 import { Badge } from "@/components/kit/Badge";
 import { button } from "@/components/kit/styles";
 import { cn } from "@/lib/utils";
@@ -39,7 +39,7 @@ export function PostCard({ post, onCancel, onDelete }: PostCardProps) {
             </Badge>
           )}
         </div>
-        {failed && <p className="m-0 line-clamp-1 text-[12.5px] text-ob-danger">{failed.error}</p>}
+        {failed && <p className="m-0 flex items-center gap-1 text-[12.5px] text-ob-danger"><CircleAlert size={13} className="shrink-0" /><span className="line-clamp-1">{failed.error}</span></p>}
       </div>
 
       <div className="hidden items-center -space-x-1 sm:flex">

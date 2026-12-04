@@ -30,7 +30,7 @@ export function SlotCard({ item, timezone, onOpen }: { item: PlanItemView; timez
             {LABELS.format[item.format]}
           </Badge>
           {item.is_experiment && (
-            <span className="grid size-[22px] place-items-center rounded-full bg-ob-surface/90 text-ob-primary shadow-ob-xs" title="Experiment: trying something new">
+            <span className="grid size-[22px] place-items-center rounded-full bg-ob-surface/90 text-ob-brand shadow-ob-xs" title="Experiment: trying something new">
               <FlaskConical size={12} />
             </span>
           )}
@@ -43,7 +43,7 @@ export function SlotCard({ item, timezone, onOpen }: { item: PlanItemView; timez
           ))}
         </div>
       </div>
-      <div className="flex flex-col gap-2 p-3">
+      <div className="flex flex-col gap-1.5 p-2.5">
         <div className="flex min-w-0 items-center justify-between gap-2">
           <time className="shrink-0 text-[12.5px] font-bold tabular-nums text-ob-ink">{slotTime(item.slot_at, timezone)}</time>
           {/* In narrow cards only the status icon shows; the label is in the tooltip */}

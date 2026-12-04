@@ -6,8 +6,9 @@ import { Alert } from "@/components/kit/Alert";
 import { Card } from "@/components/kit/Card";
 import { EmptyState } from "@/components/kit/EmptyState";
 import { PageHeader } from "@/components/kit/PageHeader";
+import { Select } from "@/components/kit/Select";
 import { Skeleton } from "@/components/kit/Skeleton";
-import { button } from "@/components/kit/styles";
+import { button, pageWidth } from "@/components/kit/styles";
 import { cn } from "@/lib/utils";
 import { AGENT_NAMES } from "@/modules/week/lib/status";
 import { useActivityFeed, type ActivityItem } from "../hooks/useInsights";
@@ -42,30 +43,19 @@ export function ActivityPage() {
     return groups;
   }, [rows]);
 
-  const pill = (active: boolean) =>
-    cn(
-      "inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-[12.5px] font-semibold transition-colors",
-      active ? "border-ob-primary bg-ob-primary-soft text-ob-primary" : "border-ob-line bg-ob-surface text-ob-muted hover:border-ob-line-strong hover:text-ob-ink"
-    );
-
   return (
-    <div className="mx-auto flex max-w-[960px] flex-col gap-6">
-      <PageHeader eyebrow="Insights" title="Activity" description="Every step the agents take: what they did, what it cost, and what went wrong. Updates live." />
+    <div className={`${pageWidth} flex flex-col gap-6`}>
+      <PageHeader title="Activity" description="Every step the agents take: what they did, what it cost, and what went wrong. Updates live." />
 
-      <div className="flex flex-col gap-3">
-        <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0" role="group" aria-label="Filter by agent">
-          <button type="button" className={pill(agent === null)} onClick={() => setAgent(null)}>
-            All agents
-          </button>
-          {AGENTS.map((a) => {
-            const Icon = AGENT_ICON[a];
-            return (
-              <button key={a} type="button" aria-pressed={agent === a} className={pill(agent === a)} onClick={() => setAgent(agent === a ? null : a)}>
-                <Icon size={13} /> {AGENT_NAMES[a]}
-              </button>
-            );
-          })}
-        </div>
+      {/* One agent filter instead of a row of chips; "all" means every agent */}
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+        <Select
+          aria-label="Filter by agent"
+          className="w-56"
+          value={agent ?? "all"}
+          onValueChange={(v) => setAgent(v === "all" ? null : v)}
+          options={[{ value: "all", label: "All agents" }, ...AGENTS.map((a) => ({ value: a, label: AGENT_NAMES[a] }))]}
+        />
         <label className="inline-flex w-fit cursor-pointer items-center gap-2 text-[13px] font-semibold text-ob-ink-soft">
           <input type="checkbox" className="size-4 accent-[var(--color-ob-primary)]" checked={problemsOnly} onChange={(e) => setProblemsOnly(e.target.checked)} />
           <TriangleAlert size={14} className="text-ob-danger" /> Only problems

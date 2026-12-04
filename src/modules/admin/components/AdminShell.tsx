@@ -44,7 +44,7 @@ function Tabs({ className }: { className?: string }) {
             className={cn(
               "flex shrink-0 items-center gap-2 rounded-ob px-3 py-2 text-[14px] font-semibold transition-colors",
               focusRing,
-              on ? "bg-ob-primary-soft text-ob-primary" : "text-ob-muted hover:bg-ob-sunken hover:text-ob-ink"
+              on ? "bg-white/[0.08] text-ob-ink [&>svg]:text-ob-brand" : "text-ob-muted hover:bg-white/[0.05] hover:text-ob-ink"
             )}
           >
             <Icon size={16} aria-hidden="true" />
@@ -70,7 +70,7 @@ function AdminMenu({ email }: { email: string }) {
     <Popover.Root open={open} onOpenChange={setOpen}>
       <Popover.Trigger
         aria-label="Admin menu"
-        className={cn("grid size-9 place-items-center rounded-full bg-ob-dark text-sm font-bold text-ob-on-dark ring-2 ring-ob-surface transition-transform hover:scale-105", focusRing)}
+        className={cn("grid size-9 place-items-center rounded-full bg-ob-brand text-sm font-bold text-ob-on-brand transition-transform hover:scale-105", focusRing)}
       >
         {initial}
       </Popover.Trigger>
@@ -126,11 +126,12 @@ function AdminMenu({ email }: { email: string }) {
 export function AdminShell({ email, children }: { email: string; children: ReactNode }) {
   return (
     <div className="min-h-screen bg-ob-bg font-ob text-[15px] text-ob-ink antialiased">
-      <header className="sticky top-0 z-30 border-b border-ob-line bg-ob-surface/95 backdrop-blur">
+      {/* Black in both themes, like the client app's sidebar */}
+      <header className="ob-on-dark sticky top-0 z-30 border-b border-ob-line bg-ob-bg text-ob-ink">
         <div className="mx-auto flex h-16 max-w-[1280px] items-center gap-6 px-4 sm:px-8">
           <Link href="/admin" className={cn("flex shrink-0 items-center gap-2.5 rounded-ob", focusRing)}>
             <Logo size="sm" />
-            <span className="rounded-full bg-ob-dark px-2 py-0.5 text-[11px] font-bold uppercase tracking-[0.06em] text-ob-on-dark">Admin</span>
+            <span className="rounded-full border border-white/15 px-2 py-0.5 text-[11px] font-bold uppercase tracking-[0.1em] text-ob-muted">Admin</span>
           </Link>
           <Tabs className="hidden lg:flex" />
           <div className="ml-auto">

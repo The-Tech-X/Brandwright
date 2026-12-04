@@ -23,10 +23,10 @@ export function Sparkline({ data, height = 56 }: { data: { date: string; value: 
           <Line
             type="monotone"
             dataKey="value"
-            stroke="var(--color-ob-primary)"
+            stroke="var(--color-ob-brand)"
             strokeWidth={2}
             dot={(props: { cx?: number; cy?: number; index?: number }) =>
-              props.index === data.length - 1 ? <circle key="end" cx={props.cx} cy={props.cy} r={4} fill="var(--color-ob-primary)" stroke="var(--color-ob-surface)" strokeWidth={2} /> : <g key={props.index} />
+              props.index === data.length - 1 ? <circle key="end" cx={props.cx} cy={props.cy} r={4} fill="var(--color-ob-brand)" stroke="var(--color-ob-surface)" strokeWidth={2} /> : <g key={props.index} />
             }
             activeDot={{ r: 4, stroke: "var(--color-ob-surface)", strokeWidth: 2 }}
             isAnimationActive={false}

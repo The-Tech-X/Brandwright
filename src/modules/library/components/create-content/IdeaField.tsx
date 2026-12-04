@@ -52,7 +52,7 @@ export function IdeaField({ value, onChange, format, placeholder }: IdeaFieldPro
       />
       {options && (
         <div className="flex flex-col gap-2 rounded-ob-md border border-ob-primary/25 bg-ob-primary-soft p-3">
-          <span className="text-[11.5px] font-bold uppercase tracking-[0.06em] text-ob-primary">Pick one, or keep yours</span>
+          <span className="text-[11.5px] font-bold uppercase tracking-[0.06em] text-ob-brand-ink">Pick one, or keep yours</span>
           {options.map((idea, i) => (
             <button
               key={i}

@@ -80,7 +80,7 @@ export function Stepper() {
                   </span>
                   <span
                     className={cn(
-                      "truncate transition-colors group-enabled:group-hover:text-ob-primary",
+                      "truncate transition-colors group-enabled:group-hover:text-ob-brand-ink",
                       isCurrent ? "hidden sm:inline" : "hidden xl:inline"
                     )}
                   >

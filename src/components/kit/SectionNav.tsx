@@ -30,7 +30,7 @@ export function SectionNav<T extends string>({ items, value, onChange, label }: 
             className={cn(
               "flex shrink-0 items-center gap-2.5 rounded-ob px-3 py-2.5 text-left text-sm font-semibold transition-colors",
               focusRing,
-              active ? "bg-ob-surface text-ob-primary shadow-ob-xs ring-1 ring-ob-line" : "text-ob-muted hover:bg-ob-surface/70 hover:text-ob-ink"
+              active ? "bg-ob-surface text-ob-ink shadow-ob-xs ring-1 ring-ob-line [&>svg]:text-ob-brand" : "text-ob-muted hover:bg-ob-surface/70 hover:text-ob-ink"
             )}
           >
             <Icon size={17} className="shrink-0" aria-hidden="true" />

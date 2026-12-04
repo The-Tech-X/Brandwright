@@ -7,7 +7,7 @@ import { Alert } from "@/components/kit/Alert";
 import { EmptyState } from "@/components/kit/EmptyState";
 import { PageHeader } from "@/components/kit/PageHeader";
 import { Skeleton } from "@/components/kit/Skeleton";
-import { button, focusRing } from "@/components/kit/styles";
+import { button, focusRing, pageWidth } from "@/components/kit/styles";
 import type { Notification, NotificationKind } from "@/core/notifications/notify";
 import { cn } from "@/lib/utils";
 import { useMarkRead, useNotifications } from "../hooks/useNotifications";
@@ -94,7 +94,7 @@ export function NotificationsPage() {
   }
 
   return (
-    <div className="mx-auto flex max-w-[860px] flex-col gap-6">
+    <div className={`${pageWidth} flex flex-col gap-6`}>
       <PageHeader
         title="Notifications"
         description="Plans ready for you, posts that need a look, anything that failed, and your weekly report."

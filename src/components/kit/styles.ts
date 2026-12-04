@@ -12,20 +12,22 @@ export const control =
   "group-data-[invalid=true]/field:border-ob-danger";
 
 export const button = cva(
-  `inline-flex items-center justify-center gap-2 whitespace-nowrap font-bold transition-colors duration-150 cursor-pointer disabled:cursor-not-allowed disabled:opacity-55 ${focusRing}`,
+  `inline-flex items-center justify-center gap-2 whitespace-nowrap font-semibold transition-colors duration-150 cursor-pointer disabled:cursor-not-allowed disabled:opacity-55 ${focusRing}`,
   {
     variants: {
       variant: {
         primary: "bg-ob-primary text-ob-on-primary shadow-ob-sm enabled:hover:bg-ob-primary-hover",
+        /** The brand red: at most one per screen, for the action the screen exists for */
+        brand: "bg-ob-brand text-ob-on-brand shadow-ob-sm enabled:hover:bg-ob-brand-hover",
         secondary: "border border-ob-line bg-ob-surface text-ob-ink enabled:hover:border-ob-line-strong enabled:hover:bg-ob-sunken",
-        ghost: "text-ob-primary enabled:hover:bg-ob-primary-soft",
+        ghost: "text-ob-ink enabled:hover:bg-ob-sunken",
         danger: "text-ob-muted enabled:hover:bg-ob-danger-soft enabled:hover:text-ob-danger",
         dangerSolid: "bg-ob-danger text-ob-on-primary shadow-ob-sm enabled:hover:brightness-95",
         /** Grey text button, for low-priority actions next to content */
         quiet: "text-ob-muted enabled:hover:bg-ob-sunken enabled:hover:text-ob-ink",
       },
       size: {
-        md: "min-h-11 rounded-ob-md px-[18px] text-[15px]",
+        md: "min-h-11 rounded-ob px-[18px] text-[15px]",
         sm: "min-h-9 rounded-ob px-3 text-sm",
         xs: "min-h-8 rounded-ob px-2.5 text-[13px]",
         icon: "size-9 shrink-0 rounded-ob",
@@ -57,10 +59,13 @@ export const card = "flex flex-col gap-5 rounded-ob-lg border border-ob-line bg-
 export const label = "text-sm font-semibold text-ob-ink";
 export const hint = "text-[13px] text-ob-muted";
 export const sectionTitle = "m-0 text-lg font-bold tracking-tight";
-export const numberBadge = "grid size-6 shrink-0 place-items-center rounded-full bg-ob-primary-soft text-xs font-bold text-ob-primary";
+export const numberBadge = "grid size-6 shrink-0 place-items-center rounded-full bg-ob-ink text-xs font-bold text-ob-surface";
 
 /** Page width shared by the top bar, stepper, content and footer. */
 export const container = "mx-auto w-full max-w-[1180px] px-4 sm:px-6";
+
+/** Width of every app page (the content beside the sidebar). */
+export const pageWidth = "mx-auto w-full max-w-[1320px]";
 
 /** Two or more fields side by side, stacking on small screens. */
 export const row = "grid grid-cols-[repeat(auto-fit,minmax(min(100%,240px),1fr))] gap-4";

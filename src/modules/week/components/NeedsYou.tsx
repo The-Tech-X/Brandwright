@@ -50,7 +50,7 @@ export function NeedsYou({ items, timezone, onOpen }: { items: PlanItemView[]; t
                   title="Try again"
                   disabled={action.isPending}
                   onClick={() => action.mutate({ id: item.id, action: "regenerate" })}
-                  className={cn(button({ variant: "secondary", size: "xs" }), "shrink-0 hover:border-ob-primary hover:text-ob-primary")}
+                  className={cn(button({ variant: "secondary", size: "xs" }), "shrink-0 hover:border-ob-primary hover:text-ob-brand-ink")}
                 >
                   <RotateCcw size={13} /> Try again
                 </button>

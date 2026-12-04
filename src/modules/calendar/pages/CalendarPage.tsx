@@ -7,7 +7,7 @@ import { Alert } from "@/components/kit/Alert";
 import { ConfirmDialog } from "@/components/kit/ConfirmDialog";
 import { PageHeader } from "@/components/kit/PageHeader";
 import { Skeleton } from "@/components/kit/Skeleton";
-import { button } from "@/components/kit/styles";
+import { button, pageWidth } from "@/components/kit/styles";
 import { addDays } from "@/lib/zoned-time";
 import { AddDateModal } from "../components/AddDateModal";
 import { CalendarToolbar, type Layer, type View } from "../components/CalendarToolbar";
@@ -64,7 +64,7 @@ export function CalendarPage() {
   };
 
   return (
-    <div className="mx-auto flex max-w-[1400px] flex-col gap-7">
+    <div className={`${pageWidth} flex flex-col gap-7`}>
       <PageHeader
         title="Calendar"
         description="Everything going out, everything planned, and the dates that matter to your business."

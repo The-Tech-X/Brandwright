@@ -33,7 +33,7 @@ export function SourcesDialog({ refs, onClose }: { refs: string[] | null; onClos
                 {KIND_LABEL[s.kind]}
               </Badge>
               {s.url && (
-                <a href={s.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-[13px] font-semibold text-ob-primary hover:underline">
+                <a href={s.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-[13px] font-semibold text-ob-ink underline decoration-ob-line-strong underline-offset-2 hover:decoration-ob-ink">
                   Open page <ExternalLink size={13} />
                 </a>
               )}

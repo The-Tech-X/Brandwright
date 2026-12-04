@@ -47,18 +47,18 @@ export function TimeChart({ data, kind = "area", format = num, height = 240 }: {
             <Area
               type="monotone"
               dataKey="value"
-              stroke="var(--color-ob-primary)"
+              stroke="var(--color-ob-brand)"
               strokeWidth={2}
-              fill="var(--color-ob-primary)"
+              fill="var(--color-ob-brand)"
               fillOpacity={0.1}
-              activeDot={{ r: 5, stroke: "var(--color-ob-surface)", strokeWidth: 2, fill: "var(--color-ob-primary)" }}
+              activeDot={{ r: 5, stroke: "var(--color-ob-surface)", strokeWidth: 2, fill: "var(--color-ob-brand)" }}
               dot={false}
             />
           </AreaChart>
         ) : (
           <BarChart {...common}>
             {axes}
-            <Bar dataKey="value" fill="var(--color-ob-primary)" maxBarSize={24} radius={[4, 4, 0, 0]} />
+            <Bar dataKey="value" fill="var(--color-ob-brand)" maxBarSize={24} radius={[4, 4, 0, 0]} />
           </BarChart>
         )}
       </ResponsiveContainer>

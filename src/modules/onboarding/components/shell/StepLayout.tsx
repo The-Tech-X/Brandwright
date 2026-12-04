@@ -45,7 +45,7 @@ export function StepLayout({ step, title, lead, children, primaryAction }: StepL
       <div className={cn(container, "pb-28 pt-8")}>
         <main className="mx-auto flex w-full max-w-[860px] min-w-0 flex-col gap-5">
           <div className="mb-1 flex flex-col gap-1.5">
-            <span className="text-[13px] font-bold uppercase tracking-[0.06em] text-ob-primary">
+            <span className="text-[13px] font-bold uppercase tracking-[0.06em] text-ob-brand-ink">
               Step {stepNumber(step)} of {NUMBERED_STEPS.length}
             </span>
             <h1 className="m-0 text-[32px] font-extrabold leading-tight tracking-tight">{title}</h1>

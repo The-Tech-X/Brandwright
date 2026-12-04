@@ -8,7 +8,7 @@ import { ConfirmDialog } from "@/components/kit/ConfirmDialog";
 import { EmptyState } from "@/components/kit/EmptyState";
 import { PageHeader } from "@/components/kit/PageHeader";
 import { Skeleton } from "@/components/kit/Skeleton";
-import { button } from "@/components/kit/styles";
+import { button, pageWidth } from "@/components/kit/styles";
 import { useDeleteMedia, useMedia, useRetryMedia } from "../hooks/useMedia";
 import { MediaGrid, gridClass } from "../components/MediaGrid";
 import { MediaToolbar, type MediaFilters, type TypeFilter } from "../components/MediaToolbar";
@@ -54,9 +54,8 @@ export function MediaPage() {
   const generating = counts.all ? all.filter((m) => m.status === "generating").length : 0;
 
   return (
-    <div className="mx-auto flex max-w-[1400px] flex-col gap-6">
+    <div className={`${pageWidth} flex flex-col gap-6`}>
       <PageHeader
-        eyebrow="Content"
         title="Media"
         description={generating ? `${generating} being made right now. They appear here when ready.` : "Images, videos, carousels and text, made by you or by Brandwright, ready to post."}
         actions={

@@ -11,7 +11,8 @@ import type { Moment } from "@/core/brand/footage";
 import { DIRECTING } from "@/prompts/knowledge";
 import { videoCheckSchema } from "@/prompts/agents/video-check";
 import { driftLessons, type VideoQa } from "@/core/creative/video-qa";
-import { summariseVideoQuality } from "@/core/admin/video-quality";
+import { videoCheckPrompt } from "@/prompts/agents/video-check";
+import { summariseBrands, summariseVideoQuality } from "@/core/admin/video-quality";
 import { VIDEO_TRUTH } from "@/prompts/agents/video-direct";
 import { TREATMENT_SYSTEM, CRITIC_SYSTEM, critiqueSchema, passes, promptBudget, treatmentPrompt, treatmentSchema } from "@/prompts/agents/video-treatment";
 
@@ -280,7 +281,25 @@ async function main() {
     assert.equal(s.kinds[1].kind, "stiff_motion");
   });
 
-  await check("admin: no note or business id leaves the summary", () => {
+  await check("admin: each brand gets its own count, average and top drift", () => {
+    const rows = [
+      { businessId: "biz-a", qa: qa(["space_changed", "stiff_motion"]) },
+      { businessId: "biz-a", qa: qa(["space_changed"]) },
+      { businessId: "biz-b", qa: { error: "watcher down", checkedAt: "x" } as VideoQa },
+    ];
+    const brands = summariseBrands(rows, new Map([["biz-a", "Royal Gypsy"]]));
+    assert.deepEqual(brands[0], { businessId: "biz-a", name: "Royal Gypsy", checked: 2, failed: 0, averageScore: 6, topKinds: ["The place changed", "Stiff or slow motion"] });
+    assert.deepEqual(brands[1], { businessId: "biz-b", name: "Unnamed business", checked: 0, failed: 1, averageScore: null, topKinds: [] });
+  });
+
+  await check("check: a video with no treatment is checked against its prompt", () => {
+    const text = videoCheckPrompt({ prompt: "Shot 1: the espresso pours. Shot 2: the logo.", concept: "Morning ritual", durationSec: 12 }, []);
+    assert.match(text, /Morning ritual/);
+    assert.match(text, /12 seconds/);
+    assert.match(text, /the espresso pours/);
+  });
+
+  await check("admin: the overall summary itself carries no note or business id", () => {
     const secret = { businessId: "biz-secret", qa: { score: 5, summary: "the Rooftop Café sign", shots: [{ index: 1, match: "no", note: "secret note" }], drift: [{ kind: "invented_detail", note: "secret note" }], checkedAt: "x" } as VideoQa };
     const out = JSON.stringify(summariseVideoQuality([secret]));
     assert.ok(!out.includes("biz-secret") && !out.includes("secret note") && !out.includes("Rooftop"));

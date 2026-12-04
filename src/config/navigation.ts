@@ -1,4 +1,4 @@
-import { Activity, BarChart3, CalendarDays, Coins, Images, LayoutGrid, LineChart, Send, Settings, Sparkles, type LucideIcon } from "lucide-react";
+import { Activity, CalendarDays, Images, LayoutGrid, LineChart, Send, Settings, Sparkles, type LucideIcon } from "lucide-react";
 
 export interface NavItem {
   label: string;
@@ -9,24 +9,20 @@ export interface NavItem {
 export interface NavGroup {
   label: string;
   items: NavItem[];
-  /** Shown as one row that opens to its items (open by itself on one of its pages) */
-  collapsible?: { icon: LucideIcon };
 }
 
-/** Sidebar sections, top to bottom. Settings sits at the bottom on its own (SETTINGS_ITEM). */
+/**
+ * Sidebar sections, top to bottom, in the order a client works: the week's work, the brand, then results.
+ * Credits, Notifications and Settings sit at the bottom on their own (NavContent's BottomLinks).
+ */
 export const NAV_GROUPS: NavGroup[] = [
   {
-    label: "Plan",
+    label: "Work",
     items: [
       { label: "This week", href: "/week", icon: LayoutGrid },
       { label: "Calendar", href: "/calendar", icon: CalendarDays },
-    ],
-  },
-  {
-    label: "Content",
-    items: [
-      { label: "Media", href: "/media", icon: Images },
       { label: "Posts", href: "/posts", icon: Send },
+      { label: "Media", href: "/media", icon: Images },
     ],
   },
   {
@@ -35,11 +31,9 @@ export const NAV_GROUPS: NavGroup[] = [
   },
   {
     label: "Insights",
-    collapsible: { icon: BarChart3 },
     items: [
       { label: "Performance", href: "/performance", icon: LineChart },
       { label: "Activity", href: "/activity", icon: Activity },
-      { label: "Credits", href: "/credits", icon: Coins },
     ],
   },
 ];

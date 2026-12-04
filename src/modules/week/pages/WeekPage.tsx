@@ -9,7 +9,7 @@ import { ChevronLeft, ChevronRight, MoreHorizontal, RotateCcw, Sparkles, Wand2 }
 import { Alert } from "@/components/kit/Alert";
 import { PageHeader } from "@/components/kit/PageHeader";
 import { Skeleton } from "@/components/kit/Skeleton";
-import { button } from "@/components/kit/styles";
+import { button, pageWidth } from "@/components/kit/styles";
 import { addDays } from "@/lib/zoned-time";
 import { cn } from "@/lib/utils";
 import { ActivityFeed } from "../components/ActivityFeed";
@@ -76,7 +76,7 @@ export function WeekPage() {
   const canReplan = plan && !busy && !plan.items.some((i) => ["approved", "scheduled", "published"].includes(i.status));
 
   return (
-    <div className="mx-auto flex max-w-[1400px] flex-col gap-6">
+    <div className={`${pageWidth} flex flex-col gap-6`}>
       <PageHeader
         eyebrow={data ? weekRange(data.weekStart) : undefined}
         title={label}

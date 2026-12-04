@@ -1,7 +1,8 @@
 // How videos are made.
 // "direct" (now): one OpenAI call writes the whole video prompt from the business context, the post and the
 // owner's choices; then Seedance 2.5 on Kie makes the finished video in one go (picture, cuts, speech with lip
-// sync, voice-over, music, captions and the logo), up to 30 seconds. No scenes, no Remotion, no worker, no QA.
+// sync, voice-over, music, captions and the logo), up to 30 seconds. No scenes, no Remotion, no worker. Afterwards the
+// video watcher checks it against its plan and stores the report (agents/qa-critic/video-check.ts); it never remakes it.
 // "scenes": the earlier pipeline (Creative Director scenes, AI clips, voice, music, Remotion on the worker).
 
 export const VIDEO_MODE: "direct" | "scenes" = "direct";

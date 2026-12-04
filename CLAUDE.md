@@ -94,8 +94,10 @@ No unit test suite yet; the offline checks above are the tests. Inngest dev serv
 - `src/providers/` — the only place a vendor is named
 - `worker/` — the video worker; `worker/remotion/shared/` is the contract the app imports as `@video/*`
 - **Design kit: `src/components/kit/`**, used app-wide: `styles.ts` (`button` cva, `control`, `card`, `row`…), `Field`, `inputs` (TextInput, NumberInput, TextArea), `Select`, `MultiSelect`, `DatePicker`, `TimePicker`, `choices` (Pills, ChoiceCards, RankedChoiceCards), `controls` (Switch, Slider, Counter), `TagInput`, `Modal`, `ConfirmDialog`, `Card`, `PageHeader`, `SectionNav`, `SaveBar`, `Badge`, `Alert`, `EmptyState`, `Skeleton`, uploaders (`LogoUploader`, `MediaUploader`, `useUpload`), `VideoPlayer` (our own controls: play, seek, sound, full screen, speed, download), `ImageLightbox`, `PlatformIcon`, `Logo`. New UI uses only the kit.
-- Theme: light by default, dark via `<html class="dark">` (`html.dark` in `globals.css` swaps every `ob-*` token). The choice lives in the account menu, is remembered per browser (`src/lib/theme.ts`) and applied before paint (`theme-script.ts`). Use `ob-*` tokens only, so both themes work.
-- Sidebar: tabs, then Notifications and Settings, then the account menu (theme, Settings, Log out). Shared navigation in `components/layout/NavContent.tsx`.
+- Theme: light by default, dark via `<html class="dark">` (`html.dark` in `globals.css` swaps every `ob-*` token). The choice lives in the account menu, is remembered per browser (`src/lib/theme.ts`) and applied before paint (`theme-script.ts`). Use `ob-*` tokens only, so both themes work. Areas that are black in both themes (sidebar, mobile drawer, splash, login panel, admin top bar) carry the `ob-on-dark` class, which re-declares the dark tokens on that element.
+- Brand: red, white and black. **Red is the brand, black is the action**: main buttons are `ob-primary` (black, white in dark mode); `ob-brand*` (red) marks the brand only (logo, the active tab's bar, eyebrows, focus rings, today, chart lines; at most one `button({ variant: "brand" })` per screen). Errors are `ob-danger` (deep crimson) and always carry an icon. The logo (`kit/Logo.tsx`, `MARK`) is a viewfinder framing a red box with an italic B and blade; `LogoMark animate` plays its intro (keyframes `bw-*` in `globals.css`).
+- Sidebar (black, `ob-on-dark`): Work (This week, Calendar, Posts, Media), Brand, Insights (Performance, Activity), then the Credits balance, Notifications and Settings, then the account menu (theme, Settings, Log out). It fits a 640px-tall window without scrolling. Shared navigation in `components/layout/NavContent.tsx`, order in `config/navigation.ts`.
+- Pages: every tab page is `pageWidth` wide (`kit/styles.ts`) and opens with `PageHeader`.
 
 ### State
 
@@ -149,7 +151,7 @@ Layout: one folder per agent. `index.ts` reads top to bottom as the agent's step
 
 ### Videos
 
-**Now every video is a direct video** (`config/video-direct.ts`, `weekly/produce-video-direct.ts`): one OpenAI call writes one detailed prompt from the whole context (its only fixed knowledge is the truth and post-text rules; the Planner gives it an angle, not a concept), and Seedance 2.5 on Kie makes the finished video in one go (speech, lip sync, music, captions, logo), up to 30 seconds; no Remotion or worker. The scene pipeline below stays for `VIDEO_MODE = "scenes"`.
+**Now every video is a direct video** (`config/video-direct.ts`, `weekly/produce-video-direct.ts`): one OpenAI call writes one detailed prompt from the whole context (its only fixed knowledge is the truth and post-text rules; the Planner gives it an angle, not a concept), and Seedance 2.5 on Kie makes the finished video in one go (speech, lip sync, music, captions, logo), up to 30 seconds; no Remotion or worker. Every video is then checked by the video watcher against its plan and the report stored on `media.video_qa` (never a remake), shown per brand and overall in Admin → Video quality. The scene pipeline below stays for `VIDEO_MODE = "scenes"`.
 
 The Creative Director fills a **storyline** for the slot's style (`src/core/creative/video.ts`) with scenes from the **scene library**, each with its picture (the client's video moment `[V…]`, their photo `[G…]` or AI). Code picks the sound and the **look** (`src/creative/video/preset.ts`). The Producer makes only the missing pictures, records voices and music, finds where the subject is in each picture, then `buildTimeline()` (`src/creative/video/timeline.ts`) decides every frame, position and sound from data, and the worker draws it (`worker/remotion/ad/`). Never let the renderer or a model decide timing or placement. Full flow in `docs/technical.md` → Videos.
 
@@ -230,13 +232,13 @@ Client logins are added in the admin panel (Businesses → Add business: email, 
 
 ## Styling
 
-Design tokens in `src/styles/globals.css`. The whole app uses the `ob-*` tokens (`bg-ob-primary`, `text-ob-muted`, `border-ob-line`, `rounded-ob-lg`, `shadow-ob-xs`) and Plus Jakarta Sans (`font-ob`). Never hardcode colors; platform brand colours come only from `src/config/platforms.ts` (`platformMeta`).
+Design tokens in `src/styles/globals.css`. The whole app uses the `ob-*` tokens (`bg-ob-primary`, `bg-ob-brand`, `text-ob-muted`, `border-ob-line`, `rounded-ob-lg`, `shadow-ob-xs`) and Plus Jakarta Sans (`font-ob`). Palette: ink `#0B0B0D`, white, Wright Red `#E0242F` (`ob-brand`), deep crimson `#B5141F` (`ob-danger`). Never hardcode colors; platform brand colours come only from `src/config/platforms.ts` (`platformMeta`).
 
 Page background is `bg-ob-bg`, cards are `bg-ob-surface` with `border-ob-line` and `shadow-ob-xs` (kit `Card`).
 
 Use Tailwind classes directly; don't add CSS files. New tokens go in a `@theme` block in `globals.css`, so they become utilities.
 
-Hand-written utility classes in `globals.css` (`.bg-primary`, `.text-muted`, `.rounded-lg`, `.shadow-sm`…) are unlayered and always beat Tailwind's generated utilities. Don't reuse those names for new styles. If a Tailwind class visually does nothing, check for a competing unlayered rule first. Element resets (`button`, `input`, `a`) are in `@layer base`, so utilities override them.
+`globals.css` has no hand-written utility classes any more (the old VS Code blue tokens are gone); keep it that way, since unlayered rules would beat Tailwind's utilities. The shadcn variables stay only because `shadcn/tailwind.css` reads them. Element resets (`button`, `input`, `a`) are in `@layer base`, so utilities override them.
 
 ## Common Gotchas
 

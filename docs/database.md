@@ -272,7 +272,7 @@ Every asset, made by an agent or by hand (`plan_item_id` null for manual).
 | `variant_of` | uuid | Regenerated version of another row |
 | `creative_spec` | jsonb | Everything needed to regenerate. Manual "Other" product: `{product_name}` |
 | `video_analysis` | jsonb | The video watcher's result |
-| `video_qa` | jsonb | A directed (brand-subject) video's quality check against its treatment: `{score, summary, shots: [{index, match: yes\|partly\|no, note}], drift: [{kind, note}], checkedAt}`, or `{error, checkedAt}` when the check couldn't run. Drift kinds in `core/creative/video-qa.ts` (`DRIFT_KINDS`). Null for every other video |
+| `video_qa` | jsonb | A video's quality check after it is made, against its treatment (brand-subject videos) or the prompt it was made from (every other video): `{against: treatment\|prompt, score, summary, shots: [{index, match: yes\|partly\|no, note}], drift: [{kind, note}], checkedAt}`, or `{against, error, checkedAt}` when the check couldn't run. Checks from before `against` existed were all treatments. Drift kinds in `core/creative/video-qa.ts` (`DRIFT_KINDS`). Null for images and for videos made before every video was checked |
 | `cost_usd` | numeric | Sum of vendor costs |
 
 ### `media_files` — new

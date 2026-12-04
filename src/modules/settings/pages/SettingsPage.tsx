@@ -9,6 +9,7 @@ import { AccountsList } from "@/modules/accounts/components/AccountsList";
 import { AutomationForm } from "../components/AutomationForm";
 import { BusinessProfileForm } from "../components/BusinessProfileForm";
 import { ContentSettingsForm } from "../components/ContentSettingsForm";
+import { pageWidth } from "@/components/kit/styles";
 
 type Tab = "profile" | "content" | "automation" | "accounts";
 
@@ -32,7 +33,7 @@ export function SettingsPage() {
   const active = TABS.find((t) => t.value === params.get("tab")) ?? TABS[0];
 
   return (
-    <div className="mx-auto flex max-w-[1180px] flex-col gap-7">
+    <div className={`${pageWidth} flex flex-col gap-7`}>
       <PageHeader title="Settings" description="Your business, how the agents work, and where they post." />
 
       <div className="grid grid-cols-1 items-start gap-7 lg:grid-cols-[230px_minmax(0,1fr)]">

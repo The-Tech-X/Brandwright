@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Download, RotateCcw, Send, Trash2, Wand2 } from "lucide-react";
+import { CircleAlert, Download, RotateCcw, Send, Trash2, Wand2 } from "lucide-react";
 import { Modal } from "@/components/kit/Modal";
 import { TextArea } from "@/components/kit/inputs";
 import { button } from "@/components/kit/styles";
@@ -49,7 +49,7 @@ export function MediaDetailModal({ media, onClose, onCreatePost, onRetry }: Medi
       <p className="m-0 text-sm text-ob-ink-soft">
         <strong className="text-ob-ink">Delete this media?</strong> The file is removed for good. Media used by a post can&apos;t be deleted; delete the post first.
       </p>
-      {remove.error && <p className="m-0 text-sm font-medium text-ob-danger">{remove.error.message}</p>}
+      {remove.error && <p className="m-0 flex gap-1.5 text-sm font-medium text-ob-danger"><CircleAlert size={14} className="mt-0.5 shrink-0" />{remove.error.message}</p>}
       <div className="flex justify-end gap-2">
         <button
           type="button"
@@ -70,7 +70,7 @@ export function MediaDetailModal({ media, onClose, onCreatePost, onRetry }: Medi
   ) : redoing ? (
     <div className="flex flex-col gap-2.5">
       <TextArea rows={2} autoFocus value={note} onValueChange={setNote} placeholder="What should change? e.g. Brighter colours, show the product closer" />
-      {redo.error && <p className="m-0 text-sm text-ob-danger">{redo.error.message}</p>}
+      {redo.error && <p className="m-0 flex gap-1.5 text-sm text-ob-danger"><CircleAlert size={14} className="mt-0.5 shrink-0" />{redo.error.message}</p>}
       <div className="flex flex-wrap justify-end gap-2">
         <button type="button" className={button({ variant: "quiet", size: "sm" })} onClick={() => setRedoing(false)}>
           Back

@@ -131,7 +131,7 @@ export function ResourceList({ resource, emptyIcon, emptyText, layout = "list", 
             </div>
             {details.length > 0 && <p className="m-0 line-clamp-2 text-[13px] text-ob-muted">{details.join(" · ")}</p>}
             {url && (
-              <a href={url} target="_blank" rel="noreferrer" className="inline-flex w-fit items-center gap-1 text-[13px] font-semibold text-ob-primary hover:underline">
+              <a href={url} target="_blank" rel="noreferrer" className="inline-flex w-fit items-center gap-1 text-[13px] font-semibold text-ob-ink underline decoration-ob-line-strong underline-offset-2 hover:decoration-ob-ink">
                 {url.replace(/^https?:\/\/(www\.)?/, "").slice(0, 48)} <ExternalLink size={12} />
               </a>
             )}

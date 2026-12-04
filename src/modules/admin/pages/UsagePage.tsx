@@ -82,7 +82,7 @@ export function UsagePage() {
                   {data.rows.map((r) => (
                     <tr key={r.id} className="border-t border-ob-line">
                       <td className="px-5 py-3">
-                        <Link href={`/admin/businesses/${r.id}`} className="flex min-w-0 flex-col hover:text-ob-primary">
+                        <Link href={`/admin/businesses/${r.id}`} className="flex min-w-0 flex-col hover:text-ob-brand-ink">
                           <span className="truncate font-bold">{r.name}</span>
                           <span className="truncate text-[12px] text-ob-muted">{r.email}</span>
                         </Link>

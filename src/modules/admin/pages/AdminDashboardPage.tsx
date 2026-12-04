@@ -116,7 +116,7 @@ export function AdminDashboardPage() {
             data={data.monthly}
             format={(n) => money(n, 0)}
             series={[
-              { key: "paid", label: "Money in", color: "var(--color-ob-primary)" },
+              { key: "paid", label: "Money in", color: "var(--color-ob-brand)" },
               { key: "aiCost", label: "AI cost", color: "var(--color-ob-warn)" },
             ]}
           />
@@ -127,7 +127,7 @@ export function AdminDashboardPage() {
             items={data.topUsers.map((u) => ({
               key: u.id,
               label: (
-                <Link href={`/admin/businesses/${u.id}`} className="truncate hover:text-ob-primary">
+                <Link href={`/admin/businesses/${u.id}`} className="truncate hover:text-ob-brand-ink">
                   {u.name}
                 </Link>
               ),
@@ -153,7 +153,7 @@ export function AdminDashboardPage() {
               {data.needCredits.map((b) => (
                 <li key={b.id} className="flex items-center gap-3 py-2.5">
                   <BusinessMark business={b} size={32} />
-                  <Link href={`/admin/businesses/${b.id}`} className="flex min-w-0 flex-1 flex-col hover:text-ob-primary">
+                  <Link href={`/admin/businesses/${b.id}`} className="flex min-w-0 flex-1 flex-col hover:text-ob-brand-ink">
                     <span className="truncate text-[13.5px] font-semibold">{businessName(b)}</span>
                     <span className="truncate text-[12px] text-ob-muted">{b.feesDue ? `Fee of ${formatCredits(b.feesDue.credits)} due` : `active ${ago(b.lastActive).toLowerCase()}`}</span>
                   </Link>
@@ -180,7 +180,7 @@ export function AdminDashboardPage() {
             <ul className="m-0 flex list-none flex-col divide-y divide-ob-line p-0">
               {data.recentTopups.map((r) => (
                 <li key={r.id} className="flex items-center justify-between gap-3 py-2.5">
-                  <Link href={`/admin/businesses/${r.businessId}`} className="flex min-w-0 flex-col hover:text-ob-primary">
+                  <Link href={`/admin/businesses/${r.businessId}`} className="flex min-w-0 flex-col hover:text-ob-brand-ink">
                     <span className="truncate text-[13.5px] font-semibold">{r.name}</span>
                     <span className="text-[12px] text-ob-muted">
                       {ago(r.createdAt)}

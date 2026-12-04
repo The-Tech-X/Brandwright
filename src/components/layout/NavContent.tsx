@@ -1,12 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Popover } from "@base-ui/react/popover";
-import { Bell, ChevronDown, ChevronsUpDown, LogOut, Monitor, Moon, Settings, Sun, type LucideIcon } from "lucide-react";
+import { Bell, ChevronsUpDown, LogOut, Monitor, Moon, Settings, Sun, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { NAV_GROUPS, SETTINGS_ITEM, type NavGroup, type NavItem } from "@/config/navigation";
+import { NAV_GROUPS, SETTINGS_ITEM, type NavItem } from "@/config/navigation";
 import { createClient } from "@/lib/supabase/browser";
 import { useTheme, type ThemeChoice } from "@/lib/theme";
 import { useSession } from "@/stores/SessionStoreProvider";
@@ -49,98 +49,42 @@ export function NavLink({
       title={collapsed ? item.label : undefined}
       aria-current={active ? "page" : undefined}
       className={cn(
-        "relative flex items-center gap-3 rounded-ob py-2.5 text-[14.5px] font-semibold transition-colors",
+        "relative flex items-center gap-3 rounded-ob py-[7px] text-[14px] font-semibold transition-colors",
         focusRing,
         collapsed ? "justify-center px-0" : "px-3",
-        active ? "bg-ob-primary-soft text-ob-primary" : "text-ob-muted hover:bg-ob-sunken hover:text-ob-ink"
+        active ? "bg-white/[0.08] text-ob-ink" : "text-ob-muted hover:bg-white/[0.05] hover:text-ob-ink"
       )}
     >
-      <Icon size={19} className="shrink-0" aria-hidden="true" />
+      {/* The red bar marks where you are */}
+      {active && <span className="absolute inset-y-2 left-0 w-[3px] rounded-full bg-ob-brand" aria-hidden="true" />}
+      <Icon size={18} className={cn("shrink-0", active && "text-ob-brand")} aria-hidden="true" />
       {!collapsed && <span className="flex-1 truncate">{item.label}</span>}
       {!!badge &&
         (collapsed ? (
-          <span className="absolute right-3 top-2 size-2 rounded-full bg-ob-danger ring-2 ring-ob-surface" aria-label={`${badge} unread`} />
+          <span className="absolute right-3 top-1.5 size-2 rounded-full bg-ob-brand ring-2 ring-ob-bg" aria-label={`${badge} unread`} />
         ) : (
-          <span className="grid h-5 min-w-5 place-items-center rounded-full bg-ob-danger px-1.5 text-[11px] font-bold leading-none text-ob-on-primary">{badge > 99 ? "99+" : badge}</span>
+          <span className="grid h-5 min-w-5 place-items-center rounded-full bg-ob-brand px-1.5 text-[11px] font-bold leading-none text-ob-on-brand">{badge > 99 ? "99+" : badge}</span>
         ))}
     </Link>
   );
 }
 
-/** A group shown as one row that opens to its links. Open by itself on one of its pages; otherwise remembered per browser. */
-function CollapsibleGroup({ group, collapsed, onNavigate }: { group: NavGroup; collapsed: boolean; onNavigate?: () => void }) {
-  const isActive = useIsActive();
-  const key = `brandwright.nav.${group.label}`;
-  const hasActive = group.items.some((i) => isActive(i.href));
-  const [open, setOpen] = useState(false);
-
-  useEffect(() => {
-    try {
-      setOpen(localStorage.getItem(key) === "1");
-    } catch {
-      // storage unavailable
-    }
-  }, [key]);
-
-  function toggle() {
-    setOpen((o) => {
-      try {
-        localStorage.setItem(key, o ? "0" : "1");
-      } catch {
-        // storage unavailable
-      }
-      return !o;
-    });
-  }
-
-  const shown = open || hasActive;
-  const Icon = group.collapsible!.icon;
-  return (
-    <div className="flex flex-col gap-1">
-      <button
-        type="button"
-        onClick={toggle}
-        aria-expanded={shown}
-        title={collapsed ? group.label : undefined}
-        className={cn(
-          "flex items-center gap-3 rounded-ob py-2.5 text-[14.5px] font-semibold transition-colors",
-          focusRing,
-          collapsed ? "justify-center px-0" : "px-3",
-          hasActive && !shown ? "text-ob-primary" : "text-ob-muted hover:bg-ob-sunken hover:text-ob-ink"
-        )}
-      >
-        <Icon size={19} className="shrink-0" aria-hidden="true" />
-        {!collapsed && <span className="flex-1 truncate text-left">{group.label}</span>}
-        {!collapsed && <ChevronDown size={16} className={cn("shrink-0 transition-transform duration-200", shown && "rotate-180")} aria-hidden="true" />}
-      </button>
-      {shown && (
-        <div className={cn("flex flex-col gap-0.5", !collapsed && "ml-[21px] border-l border-ob-line pl-2")}>
-          {group.items.map((item) => (
-            <NavLink key={item.href} item={item} active={isActive(item.href)} collapsed={collapsed} onNavigate={onNavigate} />
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
-
-/** The grouped tab links. Collapsible groups (Insights) are one row that opens to their links. */
+/** The grouped tab links. A group with one link of the same name (Brand) shows no heading. */
 export function NavGroups({ collapsed = false, onNavigate }: { collapsed?: boolean; onNavigate?: () => void }) {
   const isActive = useIsActive();
   return (
-    <nav className="flex flex-1 flex-col gap-5 overflow-y-auto px-3 py-5" aria-label="Main">
-      {NAV_GROUPS.map((group) =>
-        group.collapsible ? (
-          <CollapsibleGroup key={group.label} group={group} collapsed={collapsed} onNavigate={onNavigate} />
-        ) : (
-          <div key={group.label} className="flex flex-col gap-1">
-            {!collapsed && <span className="px-3 pb-1 text-[11px] font-bold uppercase tracking-[0.08em] text-ob-faint">{group.label}</span>}
+    <nav className="flex flex-1 flex-col gap-3 overflow-y-auto px-3 py-3" aria-label="Main">
+      {NAV_GROUPS.map((group) => {
+        const heading = !collapsed && !(group.items.length === 1 && group.items[0].label === group.label);
+        return (
+          <div key={group.label} className="flex flex-col gap-0.5">
+            {heading && <span className="px-3 pb-1 text-[11px] font-bold uppercase tracking-[0.1em] text-ob-faint">{group.label}</span>}
             {group.items.map((item) => (
               <NavLink key={item.href} item={item} active={isActive(item.href)} collapsed={collapsed} onNavigate={onNavigate} />
             ))}
           </div>
-        )
-      )}
+        );
+      })}
     </nav>
   );
 }
@@ -152,7 +96,7 @@ function CreditsLink({ collapsed, onNavigate }: { collapsed: boolean; onNavigate
   const isActive = useIsActive();
   const { data } = useCreditBalance();
   const active = isActive("/credits");
-  const tone = data?.feesDue ? "text-ob-danger" : data && data.credits < LOW_CREDITS ? "text-ob-warn" : "text-ob-primary";
+  const tone = data?.feesDue ? "text-ob-danger" : data && data.credits < LOW_CREDITS ? "text-ob-warn" : "text-ob-brand";
   const amount = data ? formatCredits(data.credits) : "…";
   return (
     <Link
@@ -161,10 +105,10 @@ function CreditsLink({ collapsed, onNavigate }: { collapsed: boolean; onNavigate
       title={collapsed ? `${amount} credits` : undefined}
       aria-label={`Credits: ${amount} left`}
       className={cn(
-        "mb-1 flex items-center gap-3 rounded-ob-md border py-2 transition-colors",
+        "mb-1 flex items-center gap-3 rounded-ob border py-1.5 transition-colors",
         focusRing,
         collapsed ? "justify-center border-transparent px-0" : "px-3",
-        active ? "border-ob-primary/30 bg-ob-primary-soft" : "border-ob-line bg-ob-sunken/60 hover:bg-ob-sunken"
+        active ? "border-white/15 bg-white/[0.08]" : "border-ob-line bg-white/[0.03] hover:bg-white/[0.06]"
       )}
     >
       <CreditIcon size={19} className={tone} />
@@ -183,7 +127,7 @@ export function BottomLinks({ collapsed = false, onNavigate }: { collapsed?: boo
   const isActive = useIsActive();
   const { data } = useNotifications();
   return (
-    <div className="flex flex-col gap-1 border-t border-ob-line px-3 py-3">
+    <div className="flex flex-col gap-0.5 border-t border-ob-line px-3 py-2">
       <CreditsLink collapsed={collapsed} onNavigate={onNavigate} />
       <NavLink item={NOTIFICATIONS_ITEM} active={isActive(NOTIFICATIONS_ITEM.href)} collapsed={collapsed} onNavigate={onNavigate} badge={data?.unread} />
       <NavLink item={SETTINGS_ITEM} active={isActive(SETTINGS_ITEM.href)} collapsed={collapsed} onNavigate={onNavigate} />
@@ -201,7 +145,7 @@ function Avatar() {
   const business = useSession((s) => s.business);
   const initial = (business.name || "P").trim().charAt(0).toUpperCase();
   return (
-    <span className="grid size-9 shrink-0 place-items-center overflow-hidden rounded-ob border border-ob-line bg-ob-sunken text-sm font-bold text-ob-ink-soft">
+    <span className={cn("grid size-9 shrink-0 place-items-center overflow-hidden rounded-ob border border-ob-line text-sm font-bold text-ob-ink-soft", business.logoKey ? "bg-white" : "bg-ob-surface")}>
       {business.logoKey ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={publicUrl(business.logoKey)} alt="" className="size-full object-contain p-1" />
@@ -232,12 +176,12 @@ export function AccountMenu({ collapsed = false, onNavigate }: { collapsed?: boo
   const item = "flex w-full items-center gap-2.5 rounded-ob px-3 py-2 text-left text-sm font-semibold transition-colors";
 
   return (
-    <div className={cn("border-t border-ob-line p-2", collapsed && "flex justify-center")}>
+    <div className={cn("border-t border-ob-line p-1.5", collapsed && "flex justify-center")}>
       <Popover.Root open={open} onOpenChange={setOpen}>
         <Popover.Trigger
           title={collapsed ? (business.name || "Account") : undefined}
           className={cn(
-            "flex w-full items-center gap-3 rounded-ob-md text-left transition-colors hover:bg-ob-sunken data-[popup-open]:bg-ob-sunken",
+            "flex w-full items-center gap-3 rounded-ob text-left transition-colors hover:bg-white/[0.06] data-[popup-open]:bg-white/[0.06]",
             focusRing,
             collapsed ? "w-auto p-1.5" : "p-2"
           )}

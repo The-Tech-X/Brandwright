@@ -37,7 +37,7 @@ export function OnboardingShell({ children }: { children: ReactNode }) {
           <div className="flex flex-1 items-center">
             {/* Just the mark on phones, so the steps fit */}
             <span className={steps ? "sm:hidden" : "hidden"}>
-              <LogoMark size={28} />
+              <LogoMark size={30} />
             </span>
             <Logo className={steps ? "hidden sm:inline-flex" : undefined} />
           </div>

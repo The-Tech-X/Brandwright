@@ -138,7 +138,7 @@ export function BibleView({ content, onShowSources }: { content: BibleContent; o
                   <span className="grid size-9 shrink-0 place-items-center rounded-full bg-ob-primary text-sm font-bold text-ob-on-primary">{p.name.charAt(0)}</span>
                   <strong className="text-[15px] leading-tight">{p.name}</strong>
                 </div>
-                <button type="button" onClick={() => onShowSources(p.sources)} className="shrink-0 text-xs font-semibold text-ob-primary hover:underline">
+                <button type="button" onClick={() => onShowSources(p.sources)} className="shrink-0 text-xs font-semibold text-ob-ink underline decoration-ob-line-strong underline-offset-2 hover:decoration-ob-ink">
                   {p.sources.length} sources
                 </button>
               </div>

@@ -55,28 +55,27 @@ export function SplashScreen() {
       aria-live="polite"
       aria-label="Loading Brandwright"
       className={cn(
-        "fixed inset-0 z-[100] flex flex-col items-center justify-center gap-7 bg-ob-bg font-ob text-ob-ink transition-opacity ease-out",
+        "ob-on-dark fixed inset-0 z-[100] flex flex-col items-center justify-center gap-8 bg-ob-bg font-ob text-ob-ink transition-opacity ease-out",
         phase === "leaving" && "pointer-events-none opacity-0"
       )}
       style={{ transitionDuration: `${FADE_MS}ms` }}
     >
-      {/* Soft brand glow behind the mark */}
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(40%_35%_at_50%_45%,var(--color-ob-primary-soft),transparent)]" aria-hidden="true" />
+      {/* A faint red glow behind the mark */}
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(38%_32%_at_50%_44%,var(--color-ob-brand-soft),transparent)]" aria-hidden="true" />
 
-      <div className="relative flex flex-col items-center gap-5 duration-500 animate-in fade-in zoom-in-90 motion-reduce:animate-none">
-        <div className="relative">
-          <span className="absolute inset-0 animate-ping rounded-[26px] bg-ob-ink/15 [animation-duration:1.8s] motion-reduce:hidden" aria-hidden="true" />
-          <LogoMark size={76} className="relative drop-shadow-[0_12px_28px_rgb(0_0_0/0.25)]" />
-        </div>
+      <div className="relative flex flex-col items-center gap-5">
+        <LogoMark size={88} animate />
         <div className="flex flex-col items-center gap-1">
-          <span className="text-[26px] font-extrabold tracking-tight">Brandwright</span>
+          <span className="overflow-hidden">
+            <span className="bw-word block text-[26px] font-extrabold tracking-[-0.035em]">Brandwright</span>
+          </span>
           {businessName && <span className="text-sm font-semibold text-ob-muted">{businessName}</span>}
         </div>
       </div>
 
       <div className="relative flex w-[220px] flex-col items-center gap-3">
         <div className="h-1 w-full overflow-hidden rounded-full bg-ob-line">
-          <div className="h-full rounded-full bg-ob-primary transition-[width] duration-500 ease-out" style={{ width: `${progress}%` }} />
+          <div className="h-full rounded-full bg-ob-brand transition-[width] duration-500 ease-out" style={{ width: `${progress}%` }} />
         </div>
         <span key={done} className="text-[13px] text-ob-muted duration-300 animate-in fade-in slide-in-from-bottom-1 motion-reduce:animate-none">
           {STEPS[Math.min(done, STEPS.length - 1)]}…

@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Bot } from "lucide-react";
+import { Bot, CircleAlert } from "lucide-react";
 import { Badge } from "@/components/kit/Badge";
 import { styleName } from "@/core/content/styles";
 import { STATUS_META, TYPE_META, fullDate } from "../../lib/display";
@@ -57,7 +57,7 @@ export function DetailFacts({ media }: { media: MediaListItem }) {
         <Fact label="Created">{fullDate(media.created_at)}</Fact>
       </dl>
 
-      {media.status === "failed" && media.error && <p className="m-0 rounded-ob-md bg-ob-danger-soft px-4 py-3 text-sm text-ob-danger">{media.error}</p>}
+      {media.status === "failed" && media.error && <p className="m-0 flex gap-2 rounded-ob-md bg-ob-danger-soft px-4 py-3 text-sm text-ob-danger"><CircleAlert size={14} className="mt-0.5 shrink-0" />{media.error}</p>}
     </div>
   );
 }

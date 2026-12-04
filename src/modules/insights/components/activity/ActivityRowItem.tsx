@@ -47,7 +47,7 @@ export function ActivityRowItem({ row }: { row: ActivityItem }) {
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11.5px] text-ob-faint">
           {row.duration_ms ? <span className="tabular-nums">{duration(row.duration_ms)}</span> : null}
           {row.plan_item_id && (
-            <Link href={`/week?item=${row.plan_item_id}`} className="inline-flex items-center gap-0.5 font-semibold text-ob-primary hover:underline">
+            <Link href={`/week?item=${row.plan_item_id}`} className="inline-flex items-center gap-0.5 font-semibold text-ob-ink underline decoration-ob-line-strong underline-offset-2 hover:decoration-ob-ink">
               Open post <ArrowUpRight size={12} />
             </Link>
           )}

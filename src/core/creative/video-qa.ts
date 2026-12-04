@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-// The quality check of a directed video, after it is made (agents/qa-critic/video-check.ts): what kinds of drift
-// from the treatment it found. A kind that keeps coming back in a business's videos becomes a rule its next
+// The quality check of every video, after it is made (agents/qa-critic/video-check.ts): what kinds of drift
+// from its plan it found. A kind that keeps coming back in a business's videos becomes a rule its next
 // treatments plan around; across businesses only the counts reach the admin panel.
 
 export const DRIFT_KINDS = [
@@ -45,9 +45,11 @@ const DRIFT_RULES: Partial<Record<DriftKind, string>> = {
   off_brief: "The video drifted from the treatment's idea: keep the shots in order, each tied to its reference.",
 };
 
-export type VideoQa =
+/** `against`: what the video was checked against (missing on older checks, which were all treatments) */
+export type VideoQa = { against?: "treatment" | "prompt" } & (
   | { score: number; summary: string; shots: { index: number; match: "yes" | "partly" | "no"; note: string }[]; drift: { kind: DriftKind; note: string }[]; checkedAt: string }
-  | { error: string; checkedAt: string };
+  | { error: string; checkedAt: string }
+);
 
 /** Lessons for the next treatment: kinds found in 2 or more of the last 8 checks, most frequent first. */
 export function driftLessons(reports: VideoQa[], max = 3): string[] {

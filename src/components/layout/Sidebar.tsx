@@ -13,7 +13,7 @@ const COLLAPSED_WIDTH = 72;
 const STORAGE_KEY = "brandwright.sidebar.collapsed";
 
 /**
- * Desktop sidebar (lg and up): grouped navigation, Notifications and Settings, the account menu
+ * Desktop sidebar (lg and up), black in both themes (`ob-on-dark`): grouped navigation, Credits, Notifications and Settings, the account menu
  * at the bottom. Collapsed with the round button on its edge (remembered per browser). Below lg
  * the MobileTopBar and its drawer take over.
  */
@@ -44,12 +44,12 @@ export function Sidebar() {
   return (
     <>
       <aside
-        className="group/sidebar fixed bottom-0 left-0 top-0 z-30 hidden flex-col border-r border-ob-line bg-ob-surface font-ob text-ob-ink lg:flex"
+        className="ob-on-dark group/sidebar fixed bottom-0 left-0 top-0 z-30 hidden flex-col border-r border-ob-line bg-ob-dark font-ob text-ob-ink lg:flex"
         style={{ width, transition: "width 200ms ease" }}
       >
-        <div className={cn("flex h-16 shrink-0 items-center gap-2.5 border-b border-ob-line", collapsed ? "justify-center px-0" : "px-5")}>
+        <div className={cn("flex h-14 shrink-0 items-center gap-2.5 border-b border-ob-line", collapsed ? "justify-center px-0" : "px-5")}>
           <Link href="/week" aria-label="Brandwright home" className={cn("rounded-ob", focusRing)}>
-            {collapsed ? <LogoMark size={30} /> : <Logo />}
+            {collapsed ? <LogoMark size={34} /> : <Logo />}
           </Link>
         </div>
 
@@ -60,7 +60,7 @@ export function Sidebar() {
           aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
           title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
           className={cn(
-            "absolute -right-3 top-[52px] z-10 grid size-6 place-items-center rounded-full border border-ob-line bg-ob-surface text-ob-muted shadow-ob-sm transition-[opacity,color,transform] duration-150",
+            "absolute -right-3 top-[44px] z-10 grid size-6 place-items-center rounded-full border border-ob-line bg-ob-surface text-ob-muted shadow-ob-sm transition-[opacity,color,transform] duration-150",
             "opacity-0 hover:scale-110 hover:text-ob-ink focus-visible:opacity-100 group-hover/sidebar:opacity-100",
             collapsed && "opacity-100",
             focusRing

@@ -24,7 +24,8 @@ import { DIRECT_VIDEO_SYSTEM, directVideoPrompt, directVideoSchema } from "@/pro
 import { logUsage, taskFor } from "./task";
 import { directorPath, recentVideoConcepts, writeTreatment, type DirectedVideo } from "@/agents/creative-director/treatment";
 import { cutReferenceClips } from "@/agents/producer/reference-clips";
-import { checkDirectedVideo } from "@/agents/qa-critic/video-check";
+import { checkVideo } from "@/agents/qa-critic/video-check";
+import type { Treatment } from "@/prompts/agents/video-treatment";
 import { loadDriftLessons } from "@/core/creative/video-qa";
 
 /** What the prompt step hands the video step: the single call's or the director's */
@@ -35,7 +36,7 @@ type Written = DirectedVideo & { music?: { similar: boolean; why: string } | nul
 // real product photos (and the logo, when the owner wants it) as reference images. Its video is final: no scenes,
 // no Remotion, no worker. A video about a brand subject is directed instead (creative-director/treatment.ts):
 // treatment, critic, a compact prompt, the subject's real photos, stills and clips, and a quality check afterwards
-// that never re-renders.
+// that never re-renders. Every other video gets the same check against its prompt.
 
 export async function produceDirectVideo(
   step: Step,
@@ -204,11 +205,13 @@ export async function produceDirectVideo(
   await settle("ready");
   await step.sendEvent("settled", { name: "plan-item/settled", data: { businessId, itemId, planId, oneOff } });
 
-  // A directed video is checked against its treatment once it is ready: a report for the next video, never a remake
-  if (directed) {
-    const qa = taskFor(step, "qa_critic", { businessId, planId, itemId, mediaId, ...run });
-    if (await checkDirectedVideo(qa, db, mediaId, publicUrl(keptKey), written.brief as Parameters<typeof checkDirectedVideo>[4])) await step.run("sync-cost-check", () => syncCost(db(), mediaId));
-  }
+  // Every video is checked once it is ready (a directed one against its treatment, the rest against their prompt):
+  // a stored report for learning, never a remake
+  const qa = taskFor(step, "qa_critic", { businessId, planId, itemId, mediaId, ...run });
+  const { treatment, references } = written.brief as { treatment?: Treatment; references?: { label: string; description: string }[] };
+  const plan = treatment ? { treatment } : { prompt: written.prompt, concept: String(written.brief.videoConcept ?? ""), durationSec: written.durationSec };
+  await checkVideo(qa, db, mediaId, publicUrl(keptKey), plan, references);
+  await step.run("sync-cost-check", () => syncCost(db(), mediaId));
   return { status: "ready" };
 }
 
