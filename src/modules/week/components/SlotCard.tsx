@@ -50,7 +50,7 @@ export function SlotCard({ item, timezone, onOpen }: { item: PlanItemView; timez
           <StatusPill status={item.status} compact />
         </div>
         <p className="m-0 line-clamp-2 text-[13px] font-semibold leading-snug text-ob-ink">{item.hook_text ?? item.angle ?? "Planned post"}</p>
-        <p className="m-0 truncate text-[11.5px] text-ob-muted">{[item.pillar?.name, item.offering?.name].filter(Boolean).join(" · ") || item.objective}</p>
+        <p className="m-0 truncate text-[11.5px] text-ob-muted">{[item.pillar?.name, item.offering?.name && `${item.offering.name}${(item.offering_ids ?? []).length > 1 ? ` +${(item.offering_ids ?? []).length - 1}` : ""}`].filter(Boolean).join(" · ") || item.objective}</p>
       </div>
     </button>
   );

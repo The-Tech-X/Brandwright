@@ -27,6 +27,7 @@ import { cutReferenceClips } from "@/agents/producer/reference-clips";
 import { checkVideo } from "@/agents/qa-critic/video-check";
 import type { Treatment } from "@/prompts/agents/video-treatment";
 import { loadDriftLessons } from "@/core/creative/video-qa";
+import { adTextOf } from "@/core/creative/ad-text";
 
 /** What the prompt step hands the video step: the single call's or the director's */
 type Written = DirectedVideo & { music?: { similar: boolean; why: string } | null };
@@ -67,11 +68,18 @@ export async function produceDirectVideo(
       const theme = await loadTheme(db());
       const logo = ctx.rules.showLogo ? (theme.logo.onLight ?? theme.logo.onDark ?? null) : null;
       // The product's own photos, or for a post about the brand a mix of the brand's and each product's (directPhotos)
-      const photos = directPhotos(ctx, DIRECT_VIDEO.maxPhotos);
+      // Several products (Copy a video): one photo of each first, so every one is seen as it really is
+      const several = ctx.products.length > 1;
+      const photos = directPhotos(ctx, several ? DIRECT_VIDEO.maxPhotosSeveral : DIRECT_VIDEO.maxPhotos);
+      const order = (id: string | null) => (several && id ? ctx.products.findIndex((p) => p.id === id) + 1 : 0);
       const images: DirectImage[] = [
         ...photos.map((a) => ({
           url: publicUrl(a.storageKey),
-          what: a.kind === "product_photo" && a.offeringName ? `real product photo of "${a.offeringName}"${a.description ? `: ${a.description}` : ""}` : `the business's own ${a.kind.replace("_", " ")} photo${a.description ? `: ${a.description}` : ""}`,
+          offeringId: a.offeringId,
+          what:
+            a.offeringName && (a.kind === "product_photo" || order(a.offeringId))
+              ? `real product photo of "${a.offeringName}"${order(a.offeringId) ? ` (product ${order(a.offeringId)} in PRODUCTS)` : ""}${a.description ? `: ${a.description}` : ""}`
+              : `the business's own ${a.kind.replace("_", " ")} photo${ctx.subject && a.subjectId === ctx.subject.id ? ` of ${ctx.subject.name} (BRAND SUBJECT)` : ""}${a.description ? `: ${a.description}` : ""}`,
         })),
         ...(logo ? [{ url: logo, what: "the brand's logo" }] : []),
       ];
@@ -89,6 +97,9 @@ export async function produceDirectVideo(
           musicMood: ctx.rules.musicMood,
           logo: !!logo,
           reference: ctx.reference ? referenceText(ctx.reference) : null,
+          products: ctx.products.map((p) => p.name),
+          subject: ctx.subject?.name ?? null,
+          words: adTextOf(ctx.item.ad_text),
           recent,
         }),
         { system: DIRECT_VIDEO_SYSTEM, images: photos.map((a) => publicUrl(a.storageKey)) }

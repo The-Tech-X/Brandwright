@@ -605,6 +605,9 @@ create table public.plan_items (
   pillar_id uuid,
   persona_id uuid,
   offering_id uuid,
+  -- Copy a video with several products: every one, in the order they appear (offering_id is the first; at most 5,
+  -- checked by check_offering_ids). Empty for every other post
+  offering_ids uuid[] not null default '{}',
   -- The brand subject the post is about (with or without an offering)
   subject_id uuid,
   offer_id uuid,
@@ -625,6 +628,9 @@ create table public.plan_items (
   reference_image_key text,
   -- Videos made by hand: the resolution the owner picked; null = the default (config/video-direct.ts, 480p)
   video_resolution text check (video_resolution is null or video_resolution in ('480p', '720p')),
+  -- Posts made by hand: the words on the image or video. full = headline, offer and price where known; no_price =
+  -- words but no price, shown or said; none = no words on it at all. null = full (every planned post)
+  ad_text text check (ad_text is null or ad_text in ('full', 'no_price', 'none')),
   brief jsonb,
   captions jsonb, -- {platform: text}
   rationale text,
@@ -663,6 +669,29 @@ create index idx_plan_items_offering_id on public.plan_items (offering_id);
 create index idx_plan_items_offer_id on public.plan_items (offer_id);
 create index idx_plan_items_selected_media_id on public.plan_items (selected_media_id);
 create index idx_plan_items_reference_video_id on public.plan_items (reference_video_id);
+
+-- An array can't have a foreign key, so every offering a post (or a video to copy) names must be one of the same
+-- business's, and there are at most 5 (Copy a video's limit)
+create or replace function public.check_offering_ids()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+  if cardinality(new.offering_ids) > 5 then
+    raise exception 'At most 5 products or services can go in one video' using errcode = '23514';
+  end if;
+  if exists (
+    select 1 from unnest(new.offering_ids) as o(id)
+    where not exists (select 1 from public.offerings f where f.id = o.id and f.business_id = new.business_id)
+  ) then
+    raise exception 'A post can only name products or services of its own business' using errcode = '23503';
+  end if;
+  return new;
+end;
+$$;
+create trigger check_plan_item_offerings before insert or update of offering_ids, business_id on public.plan_items
+  for each row execute function public.check_offering_ids();
 
 -- Hooks, so the Creative Director avoids repeating recent ones (match_recent_hooks)
 create table public.hook_library (
@@ -761,6 +790,8 @@ create table public.reference_videos (
   -- What the link's page said about the video: caption or ad text, account, views, likes, comments, shares, saves
   source_meta jsonb not null default '{}'::jsonb,
   offering_id uuid,
+  -- Every product picked for it, in order (offering_id is the first; checked by check_offering_ids)
+  offering_ids uuid[] not null default '{}',
   -- The latest video made from it
   media_id uuid,
   -- The file while it's read (tmp/, deleted by storage after 7 days)
@@ -780,6 +811,8 @@ create table public.reference_videos (
 create index idx_reference_videos_business_id on public.reference_videos (business_id);
 create index idx_reference_videos_offering_id on public.reference_videos (offering_id);
 create index idx_reference_videos_media_id on public.reference_videos (media_id);
+create trigger check_reference_video_offerings before insert or update of offering_ids, business_id on public.reference_videos
+  for each row execute function public.check_offering_ids();
 
 -- plan_items' links to tables made after it
 alter table public.plan_items

@@ -27,6 +27,8 @@ import { itemAction } from "@/core/credits/items";
 import { useCreditPrices } from "@/modules/insights/hooks/useInsights";
 import { DEFAULT_VIDEO_RESOLUTION, VideoQualityField } from "@/modules/library/components/create-content/VideoQualityField";
 import { SubjectPicker } from "@/modules/library/components/create-content/SubjectPicker";
+import { ProductsPicker } from "@/modules/library/components/create-content/ProductsPicker";
+import { AdTextField, DEFAULT_AD_TEXT } from "@/modules/library/components/create-content/AdTextField";
 
 /** The formats, plus copying a video the owner likes */
 type Choice = Format | "copy";
@@ -36,7 +38,7 @@ const FORMATS: { value: Choice; label: string; description: string; icon: React.
   { value: "carousel", label: "Carousel", description: "5–8 swipeable slides", icon: <GalleryHorizontal size={18} /> },
   { value: "video", label: "Video", description: "Up to 30 s, with voice and music", icon: <Clapperboard size={18} /> },
   { value: "text", label: "Text post", description: "Words only", icon: <FileText size={18} /> },
-  { value: "copy", label: "Copy a video", description: "A video you like, with your product", icon: <Copy size={18} /> },
+  { value: "copy", label: "Copy a video", description: "A video you like, with your products", icon: <Copy size={18} /> },
 ];
 
 const AUTO = "auto";
@@ -72,6 +74,9 @@ export function CreateAdModal({ open, onOpenChange, onCreated }: { open: boolean
   const [platforms, setPlatforms] = useState<string[]>(["instagram"]);
   const [idea, setIdea] = useState("");
   const [offeringId, setOfferingId] = useState(NONE);
+  // Copy a video: its products in the order they appear (up to 5)
+  const [products, setProducts] = useState<string[]>([]);
+  const [text, setText] = useState(DEFAULT_AD_TEXT);
   const [personaId, setPersonaId] = useState(NONE);
   const [subjectId, setSubjectId] = useState("");
   const [style, setStyle] = useState(AUTO);
@@ -96,8 +101,9 @@ export function CreateAdModal({ open, onOpenChange, onCreated }: { open: boolean
       platforms: usable,
       // A copied video takes everything but the product from the reference, except the changes asked for here
       idea,
-      offeringId: offeringId === NONE ? null : offeringId,
-      subjectId: copying ? null : subjectId || null,
+      offeringId: copying ? (products[0] ?? null) : offeringId === NONE ? null : offeringId,
+      offeringIds: copying ? products : null,
+      subjectId: subjectId || null,
       personaId: copying || personaId === NONE ? null : personaId,
       slotAt,
       // A style that doesn't fit the format (after switching formats) falls back to the top pick
@@ -105,12 +111,15 @@ export function CreateAdModal({ open, onOpenChange, onCreated }: { open: boolean
       ...(copying ? videoToCopyInput(video) : { referenceVideoKey: null, referenceUrl: null }),
       referenceImageKey: made === "static" ? (liked[0]?.key ?? null) : null,
       videoResolution: made === "video" ? resolution : null,
+      // Words on it: images and videos only
+      adText: made === "static" || made === "video" ? text : null,
     });
     onCreated(item.id, item.slot_at);
     onOpenChange(false);
     setIdea("");
     setVideo(EMPTY_VIDEO_TO_COPY);
     setLiked([]);
+    setProducts([]);
   }
 
   return (
@@ -125,7 +134,7 @@ export function CreateAdModal({ open, onOpenChange, onCreated }: { open: boolean
           <span className="text-[13px] text-ob-muted">Usually ready in 2–4 minutes for images, about 10 for videos.</span>
           <div className="flex items-center gap-3">
             {cost !== undefined && <CreditAmount value={cost} unit size={14} className="text-[13px] font-semibold text-ob-muted" />}
-            <button type="button" className={button()} disabled={create.isPending || !usable.length || (copying ? !!videoToCopyMissing(video) || offeringId === NONE : idea.trim().length < 3)} onClick={submit}>
+            <button type="button" className={button()} disabled={create.isPending || !usable.length || (copying ? !!videoToCopyMissing(video) || (!products.length && !subjectId) : idea.trim().length < 3)} onClick={submit}>
               <Sparkles size={16} /> {create.isPending ? "Starting…" : "Create ad"}
             </button>
           </div>
@@ -164,15 +173,8 @@ export function CreateAdModal({ open, onOpenChange, onCreated }: { open: boolean
         {copying ? (
           <>
             <VideoToCopy id="ref-link" value={video} onChange={setVideo} />
-            <Field label="Product">
-              <Select
-                value={offeringId === NONE ? null : offeringId}
-                onValueChange={setOfferingId}
-                searchable
-                placeholder="Pick the product for this video"
-                options={(offerings ?? []).map((o) => ({ value: o.id, label: o.name }))}
-              />
-            </Field>
+            <ProductsPicker value={products} onChange={setProducts} optional={!!subjectId} />
+            <SubjectPicker value={subjectId} onChange={setSubjectId} />
             <Field label="Changes you want" htmlFor="copy-changes" optional hint="Anything to do differently from the video, e.g. a different setting, a woman speaking, an offer at the end. The rest follows the video.">
               <TextArea id="copy-changes" rows={3} value={idea} onValueChange={setIdea} placeholder="e.g. Shoot it in a modern kitchen and end on our 10% launch offer" />
             </Field>
@@ -215,6 +217,8 @@ export function CreateAdModal({ open, onOpenChange, onCreated }: { open: boolean
             <Select value={styles.some((s) => s.value === style) ? style : AUTO} onValueChange={setStyle} options={styles} />
           </Field>
         )}
+
+        {(made === "static" || made === "video") && <AdTextField value={text} onChange={setText} video={made === "video"} />}
 
         {made === "video" && <VideoQualityField value={resolution} onChange={setResolution} copying={copying} />}
 

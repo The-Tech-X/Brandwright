@@ -20,6 +20,7 @@ import { assertItemCredits } from "@/core/credits/check";
 import { DIRECT_VIDEO, VIDEO_RESOLUTIONS } from "@/config/video-direct";
 import { adObjective } from "@/core/plans/ad-objective";
 import type { SubjectKind } from "@/core/brand/subjects";
+import { AD_TEXT } from "@/core/creative/ad-text";
 
 const schema = z.object({
   format: z.enum(FORMATS),
@@ -28,6 +29,8 @@ const schema = z.object({
   /** Not needed when copying a reference video */
   idea: z.string().trim().max(10000).default(""),
   offeringId: z.string().uuid().nullish(),
+  /** Copy a video: several products, in the order they appear in the video (the first is the post's product) */
+  offeringIds: z.array(z.string().uuid()).max(DIRECT_VIDEO.maxProducts, `Pick at most ${DIRECT_VIDEO.maxProducts} products`).nullish(),
   /** A brand subject the ad is about (the place, a collection, an experience, the story); with or without a product */
   subjectId: z.string().uuid().nullish(),
   personaId: z.string().uuid().nullish(),
@@ -43,6 +46,8 @@ const schema = z.object({
   referenceImageKey: z.string().trim().min(1).nullish(),
   /** Videos: the resolution to make it in (720p costs more credits); default 480p */
   videoResolution: z.enum(VIDEO_RESOLUTIONS).nullish(),
+  /** Images and videos: the words on it (with a price, without one, or none); default with */
+  adText: z.enum(AD_TEXT).nullish(),
 });
 
 /**
@@ -72,6 +77,20 @@ async function assertSubject(db: SupabaseClient, id: string): Promise<{ name: st
   if (!data) throw new AppError("That brand subject couldn't be found. Pick another, or none.", "INVALID_INPUT", false);
   if (!data.active) throw new AppError(`"${data.name}" isn't confirmed or is archived. Confirm it in Brand → Brand subjects, or pick another.`, "INVALID_INPUT", false);
   return { name: data.name, kind: data.kind as SubjectKind };
+}
+
+/**
+ * The products picked for a copied video: each must be one of the business's active products or services (RLS
+ * limits the read to the business). Their names come back in the order picked, for a plain message if one is gone.
+ */
+async function assertOfferings(db: SupabaseClient, ids: string[]): Promise<void> {
+  const { data, error } = await db.from("offerings").select("id, name, active").in("id", ids);
+  if (error) throw error;
+  const found = new Map((data ?? []).map((o) => [o.id, o]));
+  const missing = ids.filter((id) => !found.has(id)).length;
+  if (missing) throw new AppError(`${missing === 1 ? "One of the products" : `${missing} of the products`} you picked couldn't be found. Pick them again.`, "INVALID_INPUT", false);
+  const archived = ids.map((id) => found.get(id)!).filter((o) => !o.active);
+  if (archived.length) throw new AppError(`"${archived.map((o) => o.name).join('", "')}" ${archived.length === 1 ? "is" : "are"} archived. Bring ${archived.length === 1 ? "it" : "them"} back in Brand → Offerings, or pick another.`, "INVALID_INPUT", false);
 }
 
 /**
@@ -105,12 +124,19 @@ export const POST = apiHandler(async (req: NextRequest) => {
 
   const copying = !!(input.referenceVideoKey || input.referenceUrl);
   if (!copying && input.idea.length < 3) throw new AppError("Say what the ad is about.", "INVALID_INPUT", false);
-  if (copying && !input.offeringId) throw new AppError("Pick the product for this video.", "INVALID_INPUT", false);
-  if (copying && input.subjectId) throw new AppError("A copied video is about a product; leave the brand subject empty.", "INVALID_INPUT", false);
+  // Products in order, once each: several only for a copied video (the first is the post's product)
+  const offeringIds = [...new Set([...(input.offeringIds ?? []), ...(input.offeringId ? [input.offeringId] : [])])];
+  if (offeringIds.length > 1 && !copying) throw new AppError("Several products go only in Copy a video. Pick one product for this ad.", "INVALID_INPUT", false);
+  if (offeringIds.length > DIRECT_VIDEO.maxProducts) throw new AppError(`Pick at most ${DIRECT_VIDEO.maxProducts} products for one video.`, "INVALID_INPUT", false);
+  if (copying && !offeringIds.length && !input.subjectId) throw new AppError("Pick the products in this video, or a brand subject.", "INVALID_INPUT", false);
+  if (offeringIds.length > 1) await assertOfferings(db, offeringIds);
+  const offeringId = offeringIds[0] ?? null;
+  // Words on it: only images and videos have any; "full" is stored as null, like every planned post
+  const adText = (input.format === "static" || input.format === "video") && input.adText && input.adText !== "full" ? input.adText : null;
   const subject = input.subjectId ? await assertSubject(db, input.subjectId) : null;
   // A copied video follows the reference, not a content style
   const style = copying ? null : await styleFor(db, input.format, input.style, subject?.kind ?? null);
-  await assertStyleHasFacts(db, style, input.offeringId ?? null);
+  await assertStyleHasFacts(db, style, offeringId);
   // Only a video has a resolution; the default is stored as null, like every planned video
   const videoResolution = input.format === "video" && input.videoResolution && input.videoResolution !== DIRECT_VIDEO.resolution ? input.videoResolution : null;
   // Enough credits for this post before anything is downloaded or started (its run takes them)
@@ -137,7 +163,8 @@ export const POST = apiHandler(async (req: NextRequest) => {
         platform: linked?.platform ?? null,
         source_meta: linked?.meta ?? {},
         storage_key: referenceKey,
-        offering_id: input.offeringId ?? null,
+        offering_id: offeringId,
+        offering_ids: offeringIds,
         ...(earlier ?? {}),
       })
       .select("id")
@@ -160,7 +187,7 @@ export const POST = apiHandler(async (req: NextRequest) => {
   if (slotAt.getTime() < Date.now()) throw new AppError("Pick a time in the future.", "INVALID_INPUT", false);
   const plan = await planForWeek(db, weekStartOf(zonedParts(slotAt, safeZone(clock.timezone)).day));
 
-  const goal = adObjective(input.offeringId ?? null, subject);
+  const goal = adObjective(offeringId, subject);
   const { data: item, error } = await db
     .from("plan_items")
     .insert({
@@ -169,12 +196,13 @@ export const POST = apiHandler(async (req: NextRequest) => {
       platforms: input.platforms,
       format: input.format,
       style,
-      offering_id: input.offeringId ?? null,
+      offering_id: offeringId,
+      offering_ids: offeringIds.length > 1 ? offeringIds : [],
       subject_id: input.subjectId ?? null,
       persona_id: copying ? null : (input.personaId ?? null),
       // A copy keeps the owner's changes with it; the video writer makes them over the reference
       angle: copying
-        ? `The reference video, made again with this product${input.idea ? `. The owner's changes: ${input.idea}` : ""}`
+        ? `The reference video, made again with ${offeringIds.length > 1 ? `these ${offeringIds.length} products` : offeringId ? "this product" : "this brand subject"}${input.idea ? `. The owner's changes: ${input.idea}` : ""}`
         : input.idea,
       // What the ad should achieve. The Creative Director and QA read it, so it must never read like a
       // product fact ("Made on request" was printed on ads and judged as a promise)
@@ -185,6 +213,7 @@ export const POST = apiHandler(async (req: NextRequest) => {
       ...(referenceVideoId ? { reference_video_id: referenceVideoId } : {}),
       ...(referenceImageKey ? { reference_image_key: referenceImageKey } : {}),
       ...(videoResolution ? { video_resolution: videoResolution } : {}),
+      ...(adText ? { ad_text: adText } : {}),
     })
     .select("id")
     .single();

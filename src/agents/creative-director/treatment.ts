@@ -1,3 +1,4 @@
+import { adTextOf } from "@/core/creative/ad-text";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { activeSubject, loadCreativeContext, type CreativeContext } from "@/agents/creative-director/context";
 import { directBrief, directContext } from "@/agents/creative-director/direct-context";
@@ -92,6 +93,8 @@ export async function writeTreatment(cd: Task, db: () => SupabaseClient, itemId:
         logo: !!logo,
         recent: await recentVideoConcepts(db(), itemId),
         lessons,
+        // The words on the video, as the owner chose for a video made by hand
+        words: adTextOf(ctx.item.ad_text),
       };
       const res = await ai.structured(treatmentSchema, treatmentPrompt({ ...input, critique: null }), { system: TREATMENT_SYSTEM, images: imageUrls(shortlist) });
       track(res.usage);
@@ -142,7 +145,7 @@ export async function writeTreatment(cd: Task, db: () => SupabaseClient, itemId:
       const budget = promptBudget(final.shots.length);
       const res = await ai.structured(
         seedancePromptSchema,
-        seedancePromptRequest(final, { images: images.map(describe), clips: plan.clips.map((r) => ({ label: r.label, description: `real footage of the business: ${r.description}` })), logo: !!first.logo }, budget),
+        seedancePromptRequest(final, { images: images.map(describe), clips: plan.clips.map((r) => ({ label: r.label, description: `real footage of the business: ${r.description}` })), logo: !!first.logo }, budget, first.input.words),
         { system: SEEDANCE_PROMPT_SYSTEM, images: imageUrls(images) }
       );
       track(res.usage);

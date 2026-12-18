@@ -22,6 +22,7 @@ import { PASS_SCORE } from "@/agents/qa-critic/gate1";
 import { MODELS } from "@/config/models";
 import { AppError } from "@/core/errors";
 import type { QaCheck, QaReport } from "@/core/plans/types";
+import { adTextOf } from "@/core/creative/ad-text";
 import { DIRECT_IMAGE_QA_SYSTEM, directImageReviewSchema } from "@/prompts/agents/qa-asset";
 
 // Direct image ad (the mode in config/image-ads.ts): "give the image model everything". No Creative Director
@@ -79,7 +80,8 @@ export async function produceDirect(
       await updateItem(db(), itemId, { brief, captions: brief.captions, hook_type: brief.hook.type, hook_text: brief.hook.text, framework: brief.framework, levers: [], status: "briefed", error: null });
       // A post about a brand subject gets one line on how to treat it (a place starts from its real photos)
       const subjectRule = ctx.subject ? subjectImageRule(ctx.subject.kind, photos.filter((a) => a.subjectId === ctx.subject!.id).length) : null;
-      return { prompt: directPrompt(directContext(ctx, colours, images), !!logos, subjectRule), logos, refs: images.map((i) => i.url), labels: images.map((i) => i.what), brief, imageCount: images.length };
+      // The words on it: the owner's choice for an ad made by hand (with a price, without one, or none)
+      return { prompt: directPrompt(directContext(ctx, colours, images), !!logos, subjectRule, adTextOf(ctx.item.ad_text)), logos, refs: images.map((i) => i.url), labels: images.map((i) => i.what), brief, imageCount: images.length };
     },
     (r) => `Gathered the business context and ${r.imageCount} image${r.imageCount === 1 ? "" : "s"} for the image model (no brief written by AI)`
   );

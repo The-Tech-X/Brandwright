@@ -17,6 +17,8 @@ interface MultiSelectProps {
   placeholder?: string;
   searchPlaceholder?: string;
   max?: number;
+  /** Show the picks as numbered pills below (default); off when the caller shows them its own way */
+  showPicks?: boolean;
   "aria-label"?: string;
 }
 
@@ -37,6 +39,7 @@ export function MultiSelect({
   placeholder = "Select…",
   searchPlaceholder = "Search…",
   max = Infinity,
+  showPicks = true,
   ...rest
 }: MultiSelectProps) {
   const anchorRef = useRef<HTMLButtonElement>(null);
@@ -100,7 +103,7 @@ export function MultiSelect({
         </Combobox.Portal>
       </Combobox.Root>
 
-      {selected.length > 0 && (
+      {showPicks && selected.length > 0 && (
         <ol className="m-0 flex list-none flex-wrap gap-2 p-0" aria-label="Selected, in priority order">
           {selected.map((o, i) => (
             <li

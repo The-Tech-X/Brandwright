@@ -11,6 +11,7 @@ import type { PlanItemView } from "@/core/plans/types";
 import { cn } from "@/lib/utils";
 import { useActivity, useSaveCaptions } from "../../hooks/usePlan";
 import { ActivityList } from "../ActivityFeed";
+import { useOfferings } from "@/modules/settings/hooks/useOfferings";
 
 const label = "text-[11.5px] font-bold uppercase tracking-[0.08em] text-ob-faint";
 
@@ -21,6 +22,15 @@ function Row({ title, children }: { title: string; children: React.ReactNode }) 
       <div className="text-[14px] leading-relaxed text-ob-ink">{children}</div>
     </div>
   );
+}
+
+/** The post's product, or a copied video's products in order (names from Brand → Offerings) */
+function Promotes({ item }: { item: PlanItemView }) {
+  const several = (item.offering_ids ?? []).length > 1;
+  const { data: offerings } = useOfferings({ enabled: several });
+  if (!several) return <>{item.offering?.name ?? "The brand"}</>;
+  const names = new Map((offerings ?? []).map((o) => [o.id, o.name]));
+  return <>{(item.offering_ids ?? []).map((id) => names.get(id)).filter(Boolean).join(", ") || item.offering?.name}</>;
 }
 
 export function WhyTab({ item }: { item: PlanItemView }) {
@@ -37,7 +47,9 @@ export function WhyTab({ item }: { item: PlanItemView }) {
       <div className="grid grid-cols-2 gap-4">
         <Row title="Speaks to">{item.persona?.name ?? "Everyone"}</Row>
         <Row title="Pillar">{item.pillar?.name ?? "—"}</Row>
-        <Row title="Promotes">{item.offering?.name ?? "The brand"}</Row>
+        <Row title="Promotes">
+          <Promotes item={item} />
+        </Row>
         <Row title="Funnel">{{ tofu: "Reach new people", mofu: "Build trust", bofu: "Drive action" }[item.funnel_stage ?? "tofu"]}</Row>
       </div>
       {item.offer && <Row title="Offer">{item.offer.title}</Row>}

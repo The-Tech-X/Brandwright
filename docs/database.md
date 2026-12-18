@@ -186,7 +186,8 @@ Every video the owner gave to copy ("Copy a video"). A video someone liked enoug
 | `source_url` | text | The pasted link; null for uploads |
 | `platform` | text | `meta_ad` \| `instagram` \| `tiktok` \| `youtube` \| `facebook` \| `other` (a direct video file); null for uploads |
 | `source_meta` | jsonb | What the link's page said: Meta ads `{pageName, text}`; posts `{caption, publishedAt, views, likes, comments, shares, saves}`; `{}` for uploads |
-| `offering_id` | uuid FK → `offerings` | The product it was copied for |
+| `offering_id` | uuid FK → `offerings` | The product it was copied for (the first, with several) |
+| `offering_ids` | uuid[] | Every product picked for it, in order (`check_offering_ids`, as on `plan_items`) |
 | `media_id` | uuid FK → `media` | The latest video made from it (set when the video is saved) |
 | `storage_key` | text | The file while it's read: `tmp/<business id>/reference/<id>.<ext>`, deleted by R2 after 7 days. Rows moved from `brand_assets` keep their old key |
 | `analysis` | jsonb | The scene-by-scene breakdown (`prompts/agents/reference-video.ts`: duration, summary, pacing, scenes, speech, sound, look, ending); null until read |
@@ -230,10 +231,12 @@ The core table: one row per slot with every creative decision.
 | `platforms` | text[] | |
 | `format` | text | `static` \| `carousel` \| `video` \| `text` |
 | `style` | text | The client's image or video style for the slot (`tips`, `showcase`…; `IMAGE_STYLES` / `VIDEO_STYLES` in `core/onboarding/options.ts`), picked by the Planner's code. Null for text posts and older plans |
-| `pillar_id`, `persona_id`, `offering_id`, `offer_id` | uuid FKs | |
+| `pillar_id`, `persona_id`, `offering_id`, `offer_id` | uuid FKs | `offering_id` is the post's product; with several (Copy a video), the first |
+| `offering_ids` | uuid[] | Copy a video with several products: all of them, in the order they appear in the video (at most 5). `{}` for every other post. An array can't have a foreign key, so trigger `check_offering_ids` rejects an id that isn't the same business's offering, and more than 5; readers ignore archived ones |
 | `subject_id` | uuid FK → `brand_subjects` | The brand subject the post is about, with or without an offering |
 | `funnel_stage`, `objective` | text | |
 | `reference_image_key` | text | Image ads: an ad image the owner likes, `tmp/<business id>/reference/<id>.<ext>`; sent to the image model with the rest of the context (direct image ads). Gone after 7 days, then a redo is made without it |
+| `ad_text` | text | Images and videos made by hand: the words on it (check): `full` (headline, offer and price where known), `no_price` (words, never a price), `none` (no words on it; a video's people may still speak). Null = `full`, like every planned post (`core/creative/ad-text.ts`) |
 | `video_resolution` | text | Videos made by hand: `480p` or `720p` (check). Null = the default, 480p (`config/video-direct.ts`); every planned and Auto-create video is null. 720p is charged as `video_720p` / `video_copy_720p` |
 | `reference_video_id` | uuid FK → `reference_videos` | A reference video for this post: its scene-by-scene breakdown is saved on that row's `analysis` and the video is made the same way for the product. Null for most posts |
 | `ad_objective`, `desire`, `awareness_level` | text | The Planner's strategy for the slot: what it is for, the one desire it taps, the audience's awareness. Null on older plans |

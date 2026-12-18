@@ -104,7 +104,7 @@ export interface CreateAdInput {
   platforms: string[];
   idea: string;
   offeringId?: string | null;
-  /** A brand subject the ad is about (not for a copied video) */
+  /** A brand subject the ad is about (a copied video may have one too) */
   subjectId?: string | null;
   personaId?: string | null;
   slotAt?: string | null;
@@ -118,6 +118,10 @@ export interface CreateAdInput {
   referenceImageKey?: string | null;
   /** Videos: 480p (default) or 720p, which costs more credits */
   videoResolution?: "480p" | "720p" | null;
+  /** Copy a video: every product in it, in the order they appear (up to 5) */
+  offeringIds?: string[] | null;
+  /** Images and videos: the words on it (with a price, without one, or none) */
+  adText?: "full" | "no_price" | "none" | null;
 }
 
 export type AutoKind = "static" | "carousel" | "video";

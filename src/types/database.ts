@@ -1067,6 +1067,8 @@ export type Database = {
           objective: string | null
           offer_id: string | null
           offering_id: string | null
+          offering_ids: string[]
+          ad_text: string | null
           persona_id: string | null
           reference_video_id: string | null
           video_resolution: string | null
@@ -1103,6 +1105,8 @@ export type Database = {
           objective?: string | null
           offer_id?: string | null
           offering_id?: string | null
+          offering_ids?: string[]
+          ad_text?: string | null
           persona_id?: string | null
           reference_video_id?: string | null
           video_resolution?: string | null
@@ -1139,6 +1143,8 @@ export type Database = {
           objective?: string | null
           offer_id?: string | null
           offering_id?: string | null
+          offering_ids?: string[]
+          ad_text?: string | null
           persona_id?: string | null
           reference_video_id?: string | null
           video_resolution?: string | null

@@ -64,6 +64,10 @@ export interface MakeAdInput {
   referenceImageKey?: string | null;
   /** Videos: 480p (default) or 720p, which costs more credits */
   videoResolution?: "480p" | "720p" | null;
+  /** Copy a video: every product in it, in the order they appear (up to 5) */
+  offeringIds?: string[] | null;
+  /** Images and videos: the words on it (with a price, without one, or none) */
+  adText?: "full" | "no_price" | "none" | null;
 }
 
 /**

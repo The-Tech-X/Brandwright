@@ -59,6 +59,7 @@ npm run smoke scripts/check/weekly-logic.ts      # Planner slots, content rules,
 npm run smoke scripts/check/video-logic.ts       # Storylines, video brief checks, looks, the video timeline
 npm run smoke scripts/check/video-director.ts    # Brand-subject videos: references, clip cap, treatment and critic rules, quality check, admin summary
 npm run smoke scripts/check/subject-planning.ts  # Brand-subject styles, Planner subject labels, the subject in the post, the learnings tag
+npm run smoke scripts/check/copy-video.ts        # Copy a video with several products or a brand subject; the text-on-the-ad choice
 npm run smoke scripts/check/research-logic.ts    # Agents 1–4: ranking, chunking, colours, baselines
 npm run smoke scripts/check/learning-logic.ts    # Engagement rate, baselines, scores, learnings
 npm run smoke scripts/check/error-messages.ts    # Every error says who failed, what they were doing and why (vendor replies faked)

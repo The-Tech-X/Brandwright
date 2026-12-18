@@ -10,12 +10,15 @@ import { loadMoments, referenceLessons, type Moment } from "@/core/brand/footage
 import type { ReferenceVideo } from "@/prompts/agents/reference-video";
 import type { PhotoLook } from "@/prompts/agents/photo-descriptions";
 import { loadReference } from "./reference";
+import { interleave } from "./direct-context";
 import { ai } from "@/providers/ai/registry";
 import type { Usage } from "@/providers/usage";
 
 // Everything the Creative Director may use for one slot. Only confirmed facts: active offerings,
 // verified offers and proof. Brand Brain passages are searched by the slot's angle. The client's
 // content choices (styles, people, logo, next step, music) come along as rules.
+
+type Offering = { id: string; name: string; kind: string; description: string | null; price: number | null; currency: string | null; priceModel: string | null; benefits: string[]; objections: string[]; audience: string | null; url: string | null; attributes?: Record<string, unknown> };
 
 export interface CreativeContext {
   item: PlanItem;
@@ -28,7 +31,12 @@ export interface CreativeContext {
   bible: { positioning: string; valueProp: string; /** Who the brand is and why it exists; "" when the Bible has none */ brandStory: string; tone: string; traits: string[]; examples: string[]; dos: string[]; donts: string[]; neverSay: string[]; visualRules: string[]; strategy: BibleStrategy | null };
   persona: { id: string; name: string; summary: string | null; pains: string[]; desires: string[]; objections: string[]; triggers: string[]; phrases: string[] } | null;
   pillar: { name: string; description: string | null } | null;
-  offering: { id: string; name: string; kind: string; description: string | null; price: number | null; currency: string | null; priceModel: string | null; benefits: string[]; objections: string[]; audience: string | null; url: string | null; attributes?: Record<string, unknown> } | null;
+  offering: Offering | null;
+  /**
+   * Copy a video with several products: every active one the owner picked, in the order they appear in the
+   * reference (the first is `offering`). One product, or none, leaves it with at most that one.
+   */
+  products: Offering[];
   /** The brand subject the post is about (only an active one), with the names of its products or services */
   subject: { id: string; kind: SubjectKind; name: string; description: string | null; highlights: string[]; offerings: string[]; offeringIds: string[] } | null;
   /** A post about the brand (no offering): every active product and service, so the range is known. Empty otherwise */
@@ -92,6 +100,25 @@ export function activeSubject(row: Record<string, any> | null, offerings: { id: 
 
 const texts = (claims: any[] | undefined) => (claims ?? []).map((c) => c?.text).filter(Boolean) as string[];
 
+/** An offering row as the Creative Director reads it */
+function toOffering(o: Record<string, any>): Offering {
+  return {
+    id: o.id,
+    name: o.name,
+    kind: o.kind,
+    description: o.description,
+    price: o.price,
+    currency: o.currency,
+    priceModel: o.price_model,
+    benefits: o.benefits ?? [],
+    objections: o.objections ?? [],
+    audience: o.audience,
+    url: o.url,
+    // A service's details: what's included, turnaround, how it works, where it's offered
+    attributes: o.attributes ?? {},
+  };
+}
+
 /**
  * A post about the brand: the brand's own photos and each product's, taken in turn (brand, product A,
  * product B… then again), so the first few show the brand and its range instead of one product.
@@ -109,13 +136,16 @@ function mixed<T extends { offering_id: string | null }>(rows: T[]): T[] {
 
 export async function loadCreativeContext(db: SupabaseClient, itemId: string): Promise<{ ctx: CreativeContext; usage: Usage | null }> {
   const item = await getItem(db, itemId);
+  // Copy a video may name several products (offering_ids, in order); every other post has one at most
+  const productIds = [...new Set([...(item.offering_id ? [item.offering_id] : []), ...(item.offering_ids ?? [])])];
+  const several = productIds.length > 1;
   const [plan, bible] = await Promise.all([getPlan(db, item.plan_id), approvedBible(db)]);
   const [subjectRow, profile, persona, pillar, offering, range, offer, proof, assets, kit, hooks] = await Promise.all([
     item.subject_id ? db.from("brand_subjects").select("*").eq("id", item.subject_id).maybeSingle() : Promise.resolve({ data: null, error: null }),
     db.from("business_profile").select("*").single(),
     item.persona_id ? db.from("personas").select("*").eq("id", item.persona_id).maybeSingle() : Promise.resolve({ data: null, error: null }),
     item.pillar_id ? db.from("content_pillars").select("name, description").eq("id", item.pillar_id).maybeSingle() : Promise.resolve({ data: null, error: null }),
-    item.offering_id ? db.from("offerings").select("*").eq("id", item.offering_id).eq("active", true).maybeSingle() : Promise.resolve({ data: null, error: null }),
+    productIds.length ? db.from("offerings").select("*").in("id", productIds).eq("active", true) : Promise.resolve({ data: [], error: null }),
     item.offering_id
       ? Promise.resolve({ data: [], error: null })
       : db.from("offerings").select("id, name, kind, description, price, currency, price_model").eq("active", true).order("created_at").limit(40),
@@ -124,7 +154,7 @@ export async function loadCreativeContext(db: SupabaseClient, itemId: string): P
       .from("proof_items")
       .select("id, kind, content, author, rating, offering_id")
       .eq("verified", true)
-      .or(item.offering_id ? `offering_id.is.null,offering_id.eq.${item.offering_id}` : "offering_id.is.null")
+      .or(productIds.length ? `offering_id.is.null,offering_id.in.(${productIds.join(",")})` : "offering_id.is.null")
       .limit(12),
     // The client's own photos only: references are other brands' posts, never used as ours
     db
@@ -137,6 +167,19 @@ export async function loadCreativeContext(db: SupabaseClient, itemId: string): P
     db.from("hook_library").select("text").order("created_at", { ascending: false }).limit(25),
   ]);
   for (const r of [subjectRow, profile, persona, pillar, offering, range, offer, proof, assets, kit, hooks]) if (r.error) throw r.error;
+  // The picked products in the owner's order (an archived one drops out); the first is the post's product
+  const productRows = productIds.flatMap((id) => (offering.data ?? []).filter((o) => o.id === id));
+  const lead = productRows[0] ?? null;
+  // Several products: each one's own photos, even when the business has more photos than the general read takes
+  const extraPhotos = several
+    ? await db
+        .from("brand_assets")
+        .select("id, kind, ai_description, offering_id, subject_id, storage_key, tags, photo_analysis, offerings(name)")
+        .in("offering_id", productIds)
+        .order("created_at")
+        .limit(40)
+    : { data: [], error: null };
+  if (extraPhotos.error) throw extraPhotos.error;
 
   // A collection or experience names its products or services (only active ones)
   const subjectOfferingIds: string[] = subjectRow.data?.active ? (subjectRow.data.offering_ids ?? []) : [];
@@ -169,7 +212,7 @@ export async function loadCreativeContext(db: SupabaseClient, itemId: string): P
   const reference = video && item.reference_video_id ? await loadReference(db, item.reference_video_id) : null;
 
   // Brand Brain passages about this slot's angle and offering
-  const query = [item.angle, offering.data?.name, item.objective].filter(Boolean).join(" · ");
+  const query = [item.angle, ...productRows.map((o) => o.name), item.objective].filter(Boolean).join(" · ");
   let usage: Usage | null = null;
   let passages: { id: string; text: string }[] = [];
   if (query) {
@@ -186,10 +229,18 @@ export async function loadCreativeContext(db: SupabaseClient, itemId: string): P
   const rules = contentRules(p);
   // Photos of this offering first, then general brand photos; a post about the brand gets the brand's and each
   // product's in turn (mixed). No photos of people when the client wants none
-  const usable = (assets.data ?? [])
+  const known = new Set((assets.data ?? []).map((a) => a.id));
+  const usable = [...(assets.data ?? []), ...(extraPhotos.data ?? []).filter((a) => !known.has(a.id))]
     .filter((a) => !/\.(mp4|mov)$/i.test(a.storage_key))
     .filter((a) => rules.people !== "none" || !["person", "team"].includes(a.kind));
-  const assetRows = (item.offering_id ? usable.sort((a, b) => Number(b.offering_id === item.offering_id) - Number(a.offering_id === item.offering_id)) : mixed(usable)).slice(0, 12);
+  // Several products: each one's photos in turn, in the owner's order (product 1, 2, 3, then 1 again…), then the rest
+  const assetRows = (
+    several
+      ? [...interleave(productIds.map((id) => usable.filter((a) => a.offering_id === id))), ...usable.filter((a) => !a.offering_id || !productIds.includes(a.offering_id))]
+      : lead
+        ? usable.sort((a, b) => Number(b.offering_id === lead.id) - Number(a.offering_id === lead.id))
+        : mixed(usable)
+  ).slice(0, several ? 16 : 12);
 
   return {
     usage,
@@ -235,23 +286,8 @@ export async function loadCreativeContext(db: SupabaseClient, itemId: string): P
           }
         : null,
       pillar: pillar.data ?? null,
-      offering: offering.data
-        ? {
-            id: offering.data.id,
-            name: offering.data.name,
-            kind: offering.data.kind,
-            description: offering.data.description,
-            price: offering.data.price,
-            currency: offering.data.currency,
-            priceModel: offering.data.price_model,
-            benefits: offering.data.benefits ?? [],
-            objections: offering.data.objections ?? [],
-            audience: offering.data.audience,
-            url: offering.data.url,
-            // A service's details: what's included, turnaround, how it works, where it's offered
-            attributes: offering.data.attributes ?? {},
-          }
-        : null,
+      offering: lead ? toOffering(lead) : null,
+      products: productRows.map(toOffering),
       subject: activeSubject(subjectRow.data, subjectOfferings.data ?? []),
       range: (range.data ?? []).map((o) => ({ name: o.name, kind: o.kind, description: o.description, price: o.price, currency: o.currency, priceModel: o.price_model })),
       // An offer the client hasn't confirmed is never used

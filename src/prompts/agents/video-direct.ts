@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { VideoStyle } from "@/core/onboarding/options";
 import { CAPTIONS_KNOWLEDGE, TRUTH } from "@/prompts/knowledge";
+import { videoWordsRule, type AdText } from "@/core/creative/ad-text";
 
 // Direct video: one OpenAI call writes the whole prompt for Seedance 2.5, which makes the finished video in
 // one go (pictures, cuts, people, speech with lip sync, voice-over, music, captions, on-screen words, logo).
@@ -109,6 +110,28 @@ export interface DirectVideoInput {
   reference: string | null;
   /** The concepts of the brand's recent videos, newest first */
   recent: string[];
+  /** The post's products, in the owner's order (Copy a video may have up to 5); optional for older callers */
+  products?: string[];
+  /** The brand subject the post is about, when it has one */
+  subject?: string | null;
+  /** The words on the video, as the owner chose (core/creative/ad-text.ts); default "full" */
+  words?: AdText;
+}
+
+/**
+ * Copy a video with several products: the reference's items become the owner's products, in the owner's order.
+ * More products than the reference shows get new moments made the same way; fewer leave its extra moments to the
+ * ones there are (never a made-up product).
+ */
+export function severalProductsRule(names: string[]): string {
+  return [
+    `SEVERAL PRODUCTS: the owner picked ${names.length} products for this video, in this order: ${names.map((n, i) => `${i + 1}. ${n}`).join(", ")}.`,
+    "Where the reference shows a series of items one after another (cakes, dresses, dishes…), each of its items becomes one of these products, in this order: its first item is product 1, its second product 2, and so on. Each product gets its own clear moment, as long and as well shot as the reference gives its item, with its name or its words when the reference names its items.",
+    `When the reference shows fewer items than ${names.length}, add moments for the others made exactly the same way (the same shot, movement, length and transition as its item moments), inside the 30 seconds. When it shows more, the extra moments go to these products again (a second angle or detail) or are left out; never an invented product.`,
+    "Where the reference shows one item only, it shows these products in turn (one moment each), or together when the scene shows a set.",
+    "Every product looks exactly like its own photos (see ATTACHED IMAGES: which photo is which product) and never takes another product's look. Its facts (price, details) are its own, never another's.",
+    "In the video prompt, name each product with its reference image number at every moment it appears, so the video model shows the right one.",
+  ].join("\n");
 }
 
 /**
@@ -119,6 +142,8 @@ const REFERENCE_MUSIC_RULE =
   `always new original music; the reference's own track is never used, copied or remade. Judge the reference's music from its breakdown (Sound). When that kind of music is good and suits this brand, what is sold and the new video best ("music": "similar"), describe new music like it: the same mood, tempo, energy, instruments and changes, cut on the same beats. When another kind would suit this brand and video better (the reference's music is weak, off-brand, mostly speech or noise, there is none, or it doesn't suit the owner's changes), choose "new" and describe the music that suits this video best.`;
 
 export function directVideoPrompt(i: DirectVideoInput): string {
+  const products = i.products ?? [];
+  const words = videoWordsRule(i.words ?? "full");
   return [
     i.context,
     "",
@@ -128,9 +153,14 @@ export function directVideoPrompt(i: DirectVideoInput): string {
     i.musicMood ? `Music mood the owner chose: ${i.musicMood}` : "",
     i.logo ? "The brand's logo is the last attached image: show it small and clean as a watermark in a top corner for the whole video, exactly as it looks." : "No logo goes on this video.",
     `Length: 4 to 30 seconds, as long as the idea needs.`,
+    words ?? "",
     i.recent.length ? `\nRECENT VIDEOS OF THIS BRAND (make this one clearly different: another setting, device and story)\n${i.recent.map((r) => `- ${r}`).join("\n")}\n` : "",
     `Post text for: ${i.platforms.map((p) => `${p.key} (${p.label}, at most ${p.captionMax} characters)`).join(", ")}`,
-    i.reference ? `\nREFERENCE VIDEO (the owner wants this same video made with their product or service: follow its scenes and their timing, shots, camera, pace, on-screen text and look. Speech: whoever speaks on camera in it speaks on camera in ours, lips in sync; a voice-over stays a voice-over; the words are new, written for this brand, with the same length, rhythm and tone. Music: ${REFERENCE_MUSIC_RULE} Only what is sold, the brand and the words are this business's. When the post's angle lists the owner's changes, make them: they come before the reference, and everything they don't touch follows it)\n${i.reference}` : "",
+    i.reference && products.length > 1 ? `\n${severalProductsRule(products)}` : "",
+    i.reference && i.subject
+      ? `\nBRAND SUBJECT IN THE COPY: this video is also about ${i.subject} (BRAND SUBJECT). Set the reference's scenes in it or around it as its details and photos show it (a place looks exactly like its photos and is never invented; a collection's items look like their photos), and let its highlights carry the reference's message moments.`
+      : "",
+    i.reference ? `\nREFERENCE VIDEO (the owner wants this same video made with their ${products.length > 1 ? "products (SEVERAL PRODUCTS)" : i.subject && !products.length ? "brand subject" : "product or service"}: follow its scenes and their timing, shots, camera, pace, on-screen text and look. Speech: whoever speaks on camera in it speaks on camera in ours, lips in sync; a voice-over stays a voice-over; the words are new, written for this brand, with the same length, rhythm and tone. Music: ${REFERENCE_MUSIC_RULE} Only what is sold, the brand and the words are this business's. When the post's angle lists the owner's changes, make them: they come before the reference, and everything they don't touch follows it)\n${i.reference}` : "",
   ]
     .filter(Boolean)
     .join("\n");

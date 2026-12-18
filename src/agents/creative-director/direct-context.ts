@@ -3,6 +3,7 @@ import { CTA_LINK_KEY, ctaWords, peopleRule } from "@/core/content/prefs";
 import { isImageStyle, styleBrief } from "@/core/content/styles";
 import { briefSchema, type Brief, type CtaLink } from "@/core/creative/brief";
 import { SUBJECT_KIND_LABELS, type SubjectKind } from "@/core/brand/subjects";
+import { imageWordsRule, type AdText } from "@/core/creative/ad-text";
 import type { CreativeContext } from "./context";
 
 // "Direct" image ads (the mode in config/image-ads.ts): no Creative Director. Everything the Creative Director
@@ -14,6 +15,8 @@ import type { CreativeContext } from "./context";
 export interface DirectImage {
   url: string;
   what: string;
+  /** The product or service a product photo shows, so the context can say which picked products have none */
+  offeringId?: string | null;
 }
 
 export interface DirectColours {
@@ -21,6 +24,13 @@ export interface DirectColours {
   accent: string;
   heading: string;
   body: string;
+}
+
+/** One from each list in turn (a1, b1, c1, a2, b2…), so every list gets its first item in before any gets a second */
+export function interleave<T>(lists: T[][]): T[] {
+  const out: T[] = [];
+  for (let i = 0; lists.some((l) => l[i]); i++) for (const l of lists) if (l[i]) out.push(l[i]);
+  return out;
 }
 
 const list = (label: string, values: string[]) => (values.length ? [`${label}: ${values.join("; ")}`] : []);
@@ -46,6 +56,16 @@ export function directPhotos(ctx: CreativeContext, max: number): CreativeContext
   const s = ctx.subject;
   // The subject's own photos, its hero photos first, then the best
   const own = s ? ctx.assets.filter((a) => a.subjectId === s.id).sort((x, y) => Number(!!y.look?.hero) - Number(!!x.look?.hero) || (y.look?.quality ?? 3) - (x.look?.quality ?? 3)) : [];
+  const products = ctx.products ?? [];
+  if (products.length > 1) {
+    // Several products (Copy a video): one photo of each first, in the owner's order, so every product is seen as it
+    // really is; then two of the brand subject's own; then each product's next photo in turn, then the subject's rest
+    const each = interleave(products.map((p) => ctx.assets.filter((a) => a.offeringId === p.id && !own.includes(a))));
+    const firsts = products.length - products.filter((p) => !each.some((a) => a.offeringId === p.id)).length;
+    const picks = [...each.slice(0, firsts), ...own.slice(0, 2), ...each.slice(firsts), ...own.slice(2)];
+    // No photo of any of them: a couple of the brand's own, never another product's
+    return (picks.length ? picks : ctx.assets.filter((a) => !a.offeringId).slice(0, 2)).slice(0, max);
+  }
   if (!ctx.offering && s) {
     const rest = ctx.assets.filter((a) => a.subjectId !== s.id);
     // A place is only ever its own photos: another place's photo would become its interior. With none, no place photo goes
@@ -84,6 +104,25 @@ export function subjectLines(s: NonNullable<CreativeContext["subject"]>): string
     ...(s.description ? [s.description] : []),
     ...list("What makes it special", s.highlights),
     ...list("Includes", s.offerings),
+  ];
+}
+
+/** One product or service as plain lines: its name, price, details, benefits and FAQs */
+function offeringLines(o: NonNullable<CreativeContext["offering"]>, prefix = ""): string[] {
+  const price = priceText(o.price, o.currency, o.priceModel);
+  const a = o.attributes ?? {};
+  const text = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : null);
+  const steps = Array.isArray(a.process) ? a.process.filter((s): s is string => typeof s === "string" && !!s.trim()) : [];
+  const where = [text(a.area), text(a.areas)].filter(Boolean).join(": ");
+  return [
+    `${prefix}${o.kind === "service" ? "SERVICE" : "PRODUCT"}: ${o.name}${price}${o.description ? ` · ${o.description}` : ""}`,
+    ...(text(a.included) ? [`What's included: ${text(a.included)}`] : []),
+    ...(text(a.turnaround) ? [`Turnaround: ${text(a.turnaround)}`] : []),
+    ...(steps.length ? [`How it works: ${steps.map((s, i) => `${i + 1}. ${s}`).join(" ")}`] : []),
+    ...(where ? [`Where it's offered: ${where}`] : []),
+    ...list("Benefits", o.benefits),
+    ...(o.audience ? [`For: ${o.audience}`] : []),
+    ...list("Objections and FAQs", o.objections),
   ];
 }
 
@@ -154,25 +193,16 @@ export function directContext(ctx: CreativeContext, colours: DirectColours | nul
     );
   }
 
-  if (ctx.offering) {
-    const o = ctx.offering;
-    const price = priceText(o.price, o.currency, o.priceModel);
-    const a = o.attributes ?? {};
-    const text = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : null);
-    const steps = Array.isArray(a.process) ? a.process.filter((s): s is string => typeof s === "string" && !!s.trim()) : [];
-    const where = [text(a.area), text(a.areas)].filter(Boolean).join(": ");
-    lines.push(
-      "",
-      `${o.kind === "service" ? "SERVICE" : "PRODUCT"}: ${o.name}${price}${o.description ? ` · ${o.description}` : ""}`,
-      ...(text(a.included) ? [`What's included: ${text(a.included)}`] : []),
-      ...(text(a.turnaround) ? [`Turnaround: ${text(a.turnaround)}`] : []),
-      ...(steps.length ? [`How it works: ${steps.map((s, i) => `${i + 1}. ${s}`).join(" ")}`] : []),
-      ...(where ? [`Where it's offered: ${where}`] : []),
-      ...list("Benefits", o.benefits),
-      ...(o.audience ? [`For: ${o.audience}`] : []),
-      ...list("Objections and FAQs", o.objections)
-    );
-  }
+  const products = ctx.products ?? [];
+  if (products.length > 1) {
+    // Copy a video with several products: each its own block, in the order they appear in the video
+    lines.push("", `PRODUCTS (${products.length}, in the order the owner wants them shown: each one takes its own place in the video, in this order)`);
+    products.forEach((o, i) => {
+      lines.push(...offeringLines(o, `${i + 1}. `));
+      // Without a photo the model would invent its look: it stays plain and true to the description
+      if (!images.some((im) => im.offeringId === o.id)) lines.push("No photo of it is attached: show it only as its description says, plainly, with no made-up design details.");
+    });
+  } else if (ctx.offering) lines.push("", ...offeringLines(ctx.offering));
   if (ctx.offer) {
     const o = ctx.offer;
     lines.push("", `OFFER: ${o.title}${o.details ? ` · ${o.details}` : ""}${o.code ? ` · code ${o.code}` : ""}${o.endsAt ? ` · ends ${o.endsAt.slice(0, 10)}` : ""}`);
@@ -201,20 +231,22 @@ export function directContext(ctx: CreativeContext, colours: DirectColours | nul
  * draws the logo (it redraws it badly, in a painted box): it keeps the top corners clear and our code places the
  * real logo file there (creative/logo-overlay.ts) when the owner shows it.
  */
-export const directRequest = (logo: boolean) =>
+export const directRequest = (logo: boolean, text: AdText = "full") =>
   [
     "Create one new, scroll-stopping ad image for this business's post, based on the details below. The attached images are references (see ATTACHED IMAGES): make a new picture, not a collage or a copy of them.",
     "",
     "HOW TO MAKE IT",
     "- Concept: one bold, creative idea that brings the post's angle (THIS POST) to life through a striking setting, styling, light or point of view, at the level of a top agency campaign. Never a plain catalogue shot or a copy of the reference photo.",
     "- Product: what is sold looks exactly like its photos (shape, colours, pattern, details). A person in a product photo is not part of the product: show a new person or none, as the People line says.",
-    "- Composition: golden ratio. The main subject sits on a golden-ratio line or point (about 0.618 of the width or height, not dead centre unless the concept needs symmetry); the words sit in the calm, open part of the picture, balanced against the subject; nothing important touches the edges.",
-    "- Words: a short headline (3–8 words) that carries the angle, and at most one short supporting line (the offer, the price as given, or the next step). Write them in the business's language, spelled exactly, large, crisp and easy to read against what is behind them, in a typeface that suits the brand. Only facts from the details: no invented prices, discounts, ratings, reviews or claims. No buttons, links, web addresses, phone numbers or hashtags, and none of the labels below (Angle, Objective, Desire…); nothing else is written anywhere.",
+    text === "none"
+      ? "- Composition: golden ratio. The main subject sits on a golden-ratio line or point (about 0.618 of the width or height, not dead centre unless the concept needs symmetry), balanced by calm, open space; nothing important touches the edges."
+      : "- Composition: golden ratio. The main subject sits on a golden-ratio line or point (about 0.618 of the width or height, not dead centre unless the concept needs symmetry); the words sit in the calm, open part of the picture, balanced against the subject; nothing important touches the edges.",
+    imageWordsRule(text),
     logo
-      ? "- Logo: don't draw any logo, signature or brand mark. Keep the top-left and top-right corners calm and free of words and the main subject: the brand's real logo is added in one of them afterwards."
+      ? `- Logo: don't draw any logo, signature or brand mark. Keep the top-left and top-right corners calm and free of ${text === "none" ? "" : "words and "}the main subject: the brand's real logo is added in one of them afterwards.`
       : "- Logo: no logo goes on this ad. Don't draw one or invent a brand mark.",
     "- Colours: the brand's colours (BRAND LOOK) where they fit. Colour codes are values, never text to write.",
-    "- An ad the owner likes (when ATTACHED IMAGES has one): make this ad the same way, with its layout, composition, camera angle, styling, type and mood. It comes before the concept and composition lines above; the product, the words, the facts and the logo are still this business's, never the other brand's.",
+    `- An ad the owner likes (when ATTACHED IMAGES has one): make this ad the same way, with its layout, composition, camera angle, styling, type and mood. It comes before the concept and composition lines above; the product, ${text === "none" ? "" : "the words, "}the facts and the logo are still this business's, never the other brand's${text === "none" ? ", and the owner's choice of no words stands even if that ad has words" : ""}.`,
   ].join("\n");
 
 /** Kie's prompt box is large but not endless; the context rarely comes near this. */
@@ -223,8 +255,8 @@ const MAX_PROMPT = 12_000;
 /** The research labels the Brand Bible keeps for itself: "(sources: ["A2", "O1"])" means nothing to a picture */
 const withoutSources = (text: string) => text.replace(/\s*\(sources: \[[^\]]*\]\)/g, "");
 
-export function directPrompt(context: string, logo: boolean, subjectRule: string | null = null): string {
-  const text = withoutSources(`${directRequest(logo)}${subjectRule ? `\n${subjectRule}` : ""}\n\n${context}`);
+export function directPrompt(context: string, logo: boolean, subjectRule: string | null = null, words: AdText = "full"): string {
+  const text = withoutSources(`${directRequest(logo, words)}${subjectRule ? `\n${subjectRule}` : ""}\n\n${context}`);
   return text.length > MAX_PROMPT ? `${text.slice(0, MAX_PROMPT).trimEnd()}…` : text;
 }
 

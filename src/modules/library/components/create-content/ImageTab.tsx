@@ -5,6 +5,7 @@ import type { Upload } from "@/core/onboarding/schemas";
 import { Field } from "@/components/kit/Field";
 import { MediaUploader } from "@/components/kit/MediaUploader";
 import { useMakeAd } from "../../hooks/useMedia";
+import { AdTextField, DEFAULT_AD_TEXT } from "./AdTextField";
 import { FormFooter } from "./FormFooter";
 import { IdeaField } from "./IdeaField";
 import { NO_PRODUCT, ProductPicker, productFields } from "./ProductPicker";
@@ -17,6 +18,7 @@ export function ImageTab({ onDone }: { onDone: () => void }) {
   const [product, setProduct] = useState(NO_PRODUCT);
   const [subjectId, setSubjectId] = useState("");
   const [style, setStyle] = useState<string | null>(null);
+  const [text, setText] = useState(DEFAULT_AD_TEXT);
   const [liked, setLiked] = useState<Upload[]>([]);
   const make = useMakeAd();
 
@@ -28,6 +30,7 @@ export function ImageTab({ onDone }: { onDone: () => void }) {
       offeringId: offering_id,
       subjectId: subjectId || null,
       style,
+      adText: text,
       referenceImageKey: liked[0]?.key ?? null,
     });
     onDone();
@@ -39,6 +42,7 @@ export function ImageTab({ onDone }: { onDone: () => void }) {
       <ProductPicker value={product} onChange={setProduct} />
       <SubjectPicker value={subjectId} onChange={setSubjectId} />
       <StyleField format="static" value={style} onChange={setStyle} />
+      <AdTextField value={text} onChange={setText} />
       <Field label="Reference image" optional hint="An ad you like. Yours is made the same way (layout, style, colours, mood) with your brand and product; its words and brand are never copied.">
         <MediaUploader purpose="referenceImage" max={1} value={liked} onChange={setLiked} />
       </Field>

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useMakeAd } from "../../hooks/useMedia";
+import { AdTextField, DEFAULT_AD_TEXT } from "./AdTextField";
 import { FormFooter } from "./FormFooter";
 import { IdeaField } from "./IdeaField";
 import { NO_PRODUCT, ProductPicker, hasProduct, productFields } from "./ProductPicker";
@@ -15,12 +16,13 @@ export function VideoTab({ onDone }: { onDone: () => void }) {
   const [product, setProduct] = useState(NO_PRODUCT);
   const [subjectId, setSubjectId] = useState("");
   const [style, setStyle] = useState<string | null>(null);
+  const [text, setText] = useState(DEFAULT_AD_TEXT);
   const [resolution, setResolution] = useState(DEFAULT_VIDEO_RESOLUTION);
   const make = useMakeAd();
 
   async function submit() {
     const { offering_id, product_name } = productFields(product);
-    await make.mutateAsync({ format: "video", idea: product_name ? `${idea.trim()} (about: ${product_name})` : idea.trim(), offeringId: offering_id, subjectId: subjectId || null, style, videoResolution: resolution });
+    await make.mutateAsync({ format: "video", idea: product_name ? `${idea.trim()} (about: ${product_name})` : idea.trim(), offeringId: offering_id, subjectId: subjectId || null, style, adText: text, videoResolution: resolution });
     onDone();
   }
 
@@ -33,6 +35,7 @@ export function VideoTab({ onDone }: { onDone: () => void }) {
       <ProductPicker value={product} onChange={setProduct} required={!subjectId} />
       <SubjectPicker value={subjectId} onChange={setSubjectId} />
       <StyleField format="video" value={style} onChange={setStyle} />
+      <AdTextField value={text} onChange={setText} video />
       <VideoQualityField value={resolution} onChange={setResolution} />
       <FormFooter
         note={missing ?? "The voice, music, length and look come from your content settings. About 10 minutes; it shows here and in This week."}

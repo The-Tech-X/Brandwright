@@ -1,3 +1,4 @@
+import { videoWordsRule, type AdText } from "@/core/creative/ad-text";
 import { z } from "zod";
 import { DIRECTOR } from "@/config/video-direct";
 import type { VideoStyle } from "@/core/onboarding/options";
@@ -152,6 +153,8 @@ export interface TreatmentInput {
   lessons: string[];
   /** For a rewrite: the treatment the critic rejected and what it said */
   critique: { treatment: Treatment; critique: Critique } | null;
+  /** The words on the video, as the owner chose for a video made by hand; default "full" */
+  words?: AdText;
 }
 
 export function treatmentPrompt(i: TreatmentInput): string {
@@ -163,6 +166,7 @@ export function treatmentPrompt(i: TreatmentInput): string {
     `Language of every spoken and on-screen word: ${i.language}`,
     i.musicMood ? `Music mood the owner chose: ${i.musicMood}` : "",
     i.logo ? "The brand's logo goes on the film as a small watermark; never draw it into a shot." : "No logo goes on this film.",
+    videoWordsRule(i.words ?? "full") ?? "",
     `Post text for: ${i.platforms.map((p) => `${p.key} (${p.label}, at most ${p.captionMax} characters)`).join(", ")}`,
     "",
     "REFERENCES (the business's real pictures of this subject, best first; the attached images are in this order)",
@@ -245,13 +249,14 @@ export interface SeedanceRefs {
   logo: boolean;
 }
 
-export function seedancePromptRequest(t: Treatment, refs: SeedanceRefs, budget: number): string {
+export function seedancePromptRequest(t: Treatment, refs: SeedanceRefs, budget: number, words: AdText = "full"): string {
   const where = new Map<string, string>([
     ...refs.images.map((r, i) => [r.label, `reference image ${i + 1}`] as const),
     ...refs.clips.map((r, i) => [r.label, `reference video ${i + 1}`] as const),
   ]);
   return [
     `Write the Seedance prompt in about ${budget} characters (never more than ${Math.round(budget * 1.25)}).`,
+    videoWordsRule(words) ?? "",
     "",
     "REFERENCES SENT",
     ...refs.images.map((r, i) => `reference image ${i + 1}: ${r.description}`),

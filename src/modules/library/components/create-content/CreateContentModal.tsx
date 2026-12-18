@@ -16,7 +16,7 @@ export type CreateTab = "image" | "video" | "copy" | "text" | "upload";
 const TABS: { value: CreateTab; label: string; text: string; icon: LucideIcon }[] = [
   { value: "image", label: "Image", text: "Image ad", icon: ImageIcon },
   { value: "video", label: "Video", text: "Video ad", icon: Video },
-  { value: "copy", label: "Copy a video", text: "With your product", icon: Copy },
+  { value: "copy", label: "Copy a video", text: "With your products", icon: Copy },
   { value: "text", label: "Text", text: "Written post", icon: FileText },
   { value: "upload", label: "Upload", text: "Your own files", icon: Upload },
 ];

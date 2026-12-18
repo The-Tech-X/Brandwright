@@ -26,6 +26,10 @@ export const DIRECT_VIDEO = {
   maxSeconds: 30,
   /** Product photos sent as references, besides the logo */
   maxPhotos: 4,
+  /** Copy a video with several products: one photo of each first, then more; Seedance takes up to 9 images */
+  maxPhotosSeveral: 6,
+  /** Copy a video: products the owner may pick (plan_items.offering_ids; the database allows no more) */
+  maxProducts: 5,
 };
 
 /**

@@ -68,6 +68,8 @@ export interface PlanItem {
   pillar_id: string | null;
   persona_id: string | null;
   offering_id: string | null;
+  /** Copy a video with several products: all of them, in the order they appear (offering_id is the first); [] otherwise */
+  offering_ids?: string[] | null;
   /** The brand subject the post is about (the place, a collection, an experience, the story) */
   subject_id?: string | null;
   offer_id: string | null;
@@ -77,6 +79,8 @@ export interface PlanItem {
   reference_image_key?: string | null;
   /** Videos made by hand: the resolution picked; null = the default (480p) */
   video_resolution?: string | null;
+  /** Posts made by hand: the words on the image or video (core/creative/ad-text.ts); null = full */
+  ad_text?: string | null;
   funnel_stage: FunnelStage | null;
   objective: string | null;
   /** The Planner's strategy (knowledge base §7.4); null on plans made before it */
