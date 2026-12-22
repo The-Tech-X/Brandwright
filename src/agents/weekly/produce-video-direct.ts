@@ -20,7 +20,7 @@ import { request } from "@/providers/http";
 import { finalName, mediaKey, publicUrl, ratioName, workKey } from "@/providers/storage/paths";
 import { upload } from "@/providers/storage/r2";
 import type { ReferenceVideo } from "@/prompts/agents/reference-video";
-import { DIRECT_VIDEO_SYSTEM, directVideoPrompt, directVideoSchema } from "@/prompts/agents/video-direct";
+import { copySeconds, directVideoPrompt, directVideoSchema, directVideoSystem } from "@/prompts/agents/video-direct";
 import { logUsage, taskFor } from "./task";
 import { directorPath, recentVideoConcepts, writeTreatment, type DirectedVideo } from "@/agents/creative-director/treatment";
 import { cutReferenceClips } from "@/agents/producer/reference-clips";
@@ -97,15 +97,17 @@ export async function produceDirectVideo(
           musicMood: ctx.rules.musicMood,
           logo: !!logo,
           reference: ctx.reference ? referenceText(ctx.reference) : null,
+          referenceSec: ctx.reference?.duration,
           products: ctx.products.map((p) => p.name),
           subject: ctx.subject?.name ?? null,
           words: adTextOf(ctx.item.ad_text),
           recent,
         }),
-        { system: DIRECT_VIDEO_SYSTEM, images: photos.map((a) => publicUrl(a.storageKey)) }
+        { system: directVideoSystem(!!ctx.reference), images: photos.map((a) => publicUrl(a.storageKey)) }
       );
       track(res.usage);
-      const v = res.data;
+      // A copy is as long as its reference, whatever the writer answers (several products may need more moments)
+      const v = ctx.reference?.duration && !several ? { ...res.data, durationSec: copySeconds(ctx.reference.duration) } : res.data;
 
       // The post's brief for the app (title, hook, call to action, post text), keeping the full video prompt
       const base = directBrief(ctx, photos[0]?.id ?? null);

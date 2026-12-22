@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { clippedText } from "@/lib/clipped-text";
 import { DRIFT_KINDS, DRIFT_LABELS } from "@/core/creative/video-qa";
 import { REALISM_CHECKLIST } from "@/prompts/knowledge";
 import type { Treatment } from "./video-treatment";
@@ -7,8 +8,8 @@ import type { Treatment } from "./video-treatment";
 // film with its plan (a brand-subject video's treatment, else the prompt it was made from) and the real pictures.
 // It is a report for learning, never a reason to re-render.
 
-const shotSchema = z.object({ index: z.coerce.number().int().min(1), match: z.enum(["yes", "partly", "no"]).catch("partly"), note: z.string().trim().max(300).catch("") });
-const driftSchema = z.object({ kind: z.enum(DRIFT_KINDS).catch("other"), note: z.string().trim().max(300).catch("") });
+const shotSchema = z.object({ index: z.coerce.number().int().min(1), match: z.enum(["yes", "partly", "no"]).catch("partly"), note: clippedText(300) });
+const driftSchema = z.object({ kind: z.enum(DRIFT_KINDS).catch("other"), note: clippedText(300) });
 /** Items that don't parse are dropped, so a partly broken answer keeps the rest */
 const keep = <T extends z.ZodTypeAny>(item: T) =>
   z
@@ -18,7 +19,7 @@ const keep = <T extends z.ZodTypeAny>(item: T) =>
 
 export const videoCheckSchema = z.object({
   score: z.coerce.number().min(0).max(10),
-  summary: z.string().trim().max(600).catch(""),
+  summary: clippedText(600),
   shots: keep(shotSchema),
   drift: keep(driftSchema),
 });

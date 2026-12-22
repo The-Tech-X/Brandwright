@@ -1,16 +1,16 @@
 import { videoWordsRule, type AdText } from "@/core/creative/ad-text";
 import { z } from "zod";
 import { DIRECTOR } from "@/config/video-direct";
+import { clippedText as text } from "@/lib/clipped-text";
 import type { VideoStyle } from "@/core/onboarding/options";
 import type { RefCandidate } from "@/creative/video/references";
-import { CAPTIONS_KNOWLEDGE, DIRECTING, REALISM_CHECKLIST } from "@/prompts/knowledge";
+import { CAPTIONS_KNOWLEDGE, DIRECTING, REAL_FOOTAGE, REALISM_CHECKLIST } from "@/prompts/knowledge";
 import { DIRECT_STYLES, VIDEO_TRUTH } from "./video-direct";
 
 // The director step for a video about a brand subject (the place, a collection, an experience, the story): a
 // treatment that plans the film shot by shot on the business's real pictures, a critic that checks it before money
 // is spent, and a compact prompt for Seedance 2.5 translated from the approved treatment.
 
-const text = (max: number) => z.string().trim().max(max).catch("");
 const seconds = z.coerce.number().min(0).max(30);
 
 const shotSchema = z.object({
@@ -114,6 +114,8 @@ KNOWLEDGE
 ${VIDEO_TRUTH}
 
 ${DIRECTING}
+
+${REAL_FOOTAGE}
 
 ${CAPTIONS_KNOWLEDGE}
 
@@ -224,6 +226,8 @@ You turn an approved film treatment into the prompt for Seedance 2.5, a video mo
 
 KNOWLEDGE
 ${DIRECTING}
+
+${REAL_FOOTAGE}
 
 PROCEDURE
 1. Write in English; every spoken and on-screen word stays exactly as the treatment gives it, in its language.

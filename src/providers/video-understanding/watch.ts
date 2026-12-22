@@ -150,8 +150,8 @@ function layoutText(times: number[]): string {
 
 function watchPrompt(question: string, v: { duration: number; gap: number; sheets: number; layout: string; sound: string; jsonSchema?: Record<string, unknown> }): string {
   return `You are given a ${v.duration}-second video as its picture and its sound, on one clock (seconds from the start):
-- PICTURE: the ${v.sheets} attached contact sheet${v.sheets === 1 ? "" : "s"} show one frame every ${v.gap} seconds, in order (left to right, top to bottom, sheet after sheet), each frame labelled with its time. Judge cuts, camera moves and pacing from the change between frames.
-- SOUND: below. Match it to the picture by time: words said at 3.2 s go with the frame shown nearest 3.2 s.
+- PICTURE: the ${v.sheets} attached contact sheet${v.sheets === 1 ? "" : "s"} show one frame every ${v.gap} seconds, in order (left to right, top to bottom, sheet after sheet), each frame labelled with its time. The label is a small dark strip in each frame's top-left corner, added by us: it is never part of the video, and when its characters look like empty boxes or can't be read it is still only our label (use FRAME TIMES), so never report it as text, glyphs or a mark in the video. Judge cuts, camera moves and pacing from the change between frames.
+- SOUND: below. Match it to the picture by time: words said at 3.2 s go with the frame shown nearest 3.2 s. Speech recognition invents sign-offs over music or noise ("Thanks for watching", "Like and subscribe", "See you next time", "Bye"): when a line like that has nothing to do with the picture and nobody on screen says it, treat it as not said.
 
 FRAME TIMES (left to right in each row)
 ${v.layout}

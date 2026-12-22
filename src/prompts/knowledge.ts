@@ -151,6 +151,17 @@ export const DIRECTING = `DIRECTING A BRAND FILM (a treatment before a prompt)
 - Leave micro-motion (steam, fabric, hair, small hand movements) and transitions to the video model: direct the shot, not every frame.
 - A short, clear prompt beats a long one: the look, the casting and the sound once, then each shot in one or two lines, each tied to its reference by a plain description ("the coffee bar in reference image 1").`;
 
+/** How to ask a video model for something that looks filmed, not generated (every video prompt we write) */
+export const REAL_FOOTAGE = `REAL FOOTAGE (the video must pass for something really filmed)
+- Describe a real shoot: one believable place, one real camera (a phone in the hand, or a camera on a tripod or slider), an ordinary lens, and light from a source that is really there (a window, the room's lamps, the sky), falling from one side with natural shadows.
+- Ask for what real footage has: skin with pores and uneven tone, small marks and crumbs, fabric creases, worn surfaces, uneven hand-made food, slightly imperfect framing, natural colour and contrast, a little sensor grain in the shadows.
+- Never write the words that make a video model look artificial: cinematic, premium, hyper-realistic, ultra-detailed, 8K, flawless, perfect, stunning, glossy, dreamy, magical. Say what the camera sees instead.
+- People behave like people: ordinary faces and bodies, small unposed movements, a glance, a pause; never model-like, never a fixed smile or a stare into the lens unless they are speaking to it.
+- Everything moves at real speed and has weight: hands grip, bowls are heavy, liquid pours, fabric falls. Nothing floats, glides, morphs, assembles itself or changes between shots.
+- One clear action and at most one simple camera move per shot, and time for the action to finish. Too many actions in too few seconds is what makes hands, objects and faces break.
+- Sound belongs to the place: what the hands and objects on screen would really make, and the room around them.
+- An impossible effect only when the reference video has it or the owner asked for it; then everything around it stays completely real.`;
+
 /** §8.3 Realism checklist (QA Gate 2 uses it word for word) */
 export const REALISM_CHECKLIST = `REALISM CHECKLIST
 - Product looks identical to the reference: shape, colour, label, proportions

@@ -8,7 +8,9 @@ import { directContext, directPhotos, directPrompt, directRequest, interleave } 
 import { contentRules } from "@/core/content/prefs";
 import { AD_TEXT, adTextOf, imageWordsRule, videoWordsRule } from "@/core/creative/ad-text";
 import { DIRECT_VIDEO } from "@/config/video-direct";
-import { directVideoPrompt, severalProductsRule } from "@/prompts/agents/video-direct";
+import { copySeconds, directVideoPrompt, directVideoSystem, severalProductsRule } from "@/prompts/agents/video-direct";
+import { REAL_FOOTAGE } from "@/prompts/knowledge";
+import { referenceVideoSchema } from "@/prompts/agents/reference-video";
 import { seedancePromptRequest, treatmentPrompt } from "@/prompts/agents/video-treatment";
 
 let passed = 0;
@@ -154,6 +156,36 @@ check("writer: a brand subject in a copy is set in its real place", () => {
   assert.match(text, /BRAND SUBJECT IN THE COPY: this video is also about Our bakery/);
   assert.match(text, /made with their brand subject/);
   assert.ok(!writer({ reference: null, subject: "Our bakery" }).includes("BRAND SUBJECT IN THE COPY"), "only for a copy");
+});
+
+check("breakdown: a description over its limit is cut, never emptied", () => {
+  const scene = { start: 0, end: 9.3, shows: "s".repeat(5000), shot: "x".repeat(5000), camera: "c".repeat(5000), action: "a".repeat(5000) };
+  const r = referenceVideoSchema.parse({ duration: 9.3, look: "l".repeat(5000), pacing: "p".repeat(5000), sound: { voice: "none", music: "m".repeat(5000), effects: 3 }, scenes: [scene] });
+  for (const t of [r.look, r.pacing, r.sound.music, r.scenes[0].shows, r.scenes[0].shot, r.scenes[0].camera, r.scenes[0].action]) assert.ok(t.length >= 300 && t.endsWith("…"), String(t.length));
+  // What isn't text at all is still left out
+  assert.equal(r.sound.effects, "");
+  assert.equal(r.captions, "");
+});
+
+check("writer: a copy matches its reference, an original has its own idea, and both look filmed", () => {
+  const copy = directVideoSystem(true);
+  const original = directVideoSystem(false);
+  assert.ok(copy.includes("match it, not to improve it") && !copy.includes("Imagine three clearly different ways"));
+  assert.ok(original.includes("Imagine three clearly different ways") && !original.includes("Study the REFERENCE VIDEO"));
+  for (const s of [copy, original]) {
+    assert.ok(s.includes(REAL_FOOTAGE));
+    assert.match(s, /never ask for a web address/);
+  }
+});
+
+check("writer: a copy keeps the reference's length and isn't told to differ from recent videos", () => {
+  assert.deepEqual([9.3, 2, 45].map(copySeconds), [9, 4, 30]);
+  const text = writer({ referenceSec: 9.3, recent: ["A bell and a bowl"] });
+  assert.ok(text.includes("Length: 9 seconds, as the reference.") && !text.includes("RECENT VIDEOS"), text);
+  assert.match(writer({ referenceSec: 9.3, products: ["A", "B"] }), /Length: 9 seconds, as the reference; longer, up to 30/);
+  assert.match(writer({ referenceSec: 45 }), /longer than the video model can make/);
+  const original = writer({ reference: null, recent: ["A bell and a bowl"] });
+  assert.ok(original.includes("RECENT VIDEOS") && original.includes("Length: 4 to 30 seconds"));
 });
 
 // ---------- Text on the ad ----------
